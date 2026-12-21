@@ -642,6 +642,69 @@ input[type=text],input[type=number],input[type=date],input[type=time],textarea,s
 #gzHero.co-hero .btn.go{background:#fff;color:#E8622C;position:relative;z-index:1}
 #gzHero.co-hero .btn.ghost{color:#fff;border-color:rgba(255,255,255,.5)}
 #gzHero.co-hero .co-weigh{border-top-color:rgba(255,255,255,.35)}
+/* ---------- Symbole mit Bewegung ---------- */
+.ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;overflow:visible;vertical-align:-.25em}
+.ic .ia{transform-box:fill-box;transform-origin:center}
+.ic-spin .ia{animation:icSpin 14s linear infinite}
+.ic-twinkle .ia{animation:icTwinkle 2.6s ease-in-out infinite}
+.ic-bob{animation:icBob 2.8s ease-in-out infinite}
+.ic-steam .ia{animation:icSteam 2.4s ease-in-out infinite}
+.ic-drift .ia{animation:icDrift 3.2s ease-in-out infinite}
+.ic-beat .ia{animation:icBeat 1.8s ease-in-out infinite}
+.ic-wiggle .ia{animation:icWiggle 3s ease-in-out infinite}
+.ic-flip .ia{animation:icFlip 4s ease-in-out infinite}
+.ic-needle .ia{transform-origin:0% 100%;animation:icNeedle 3s ease-in-out infinite}
+.ic-pulse .ia{animation:icPulse 2.4s ease-in-out infinite}
+.ic-grow .ia{transform-origin:50% 100%;animation:icGrow 2.8s ease-in-out infinite}
+.ic-flicker .ia{transform-origin:50% 100%;animation:icFlicker 1.6s ease-in-out infinite}
+@keyframes icSpin{to{transform:rotate(360deg)}}
+@keyframes icTwinkle{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.7)}}
+@keyframes icBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes icSteam{0%{opacity:0;transform:translateY(2px)}40%{opacity:1}100%{opacity:0;transform:translateY(-3px)}}
+@keyframes icDrift{0%,100%{transform:translateX(0)}50%{transform:translateX(2px)}}
+@keyframes icBeat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.16)}30%{transform:scale(1)}45%{transform:scale(1.08)}}
+@keyframes icWiggle{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-9deg)}86%{transform:rotate(8deg)}93%{transform:rotate(-4deg)}}
+@keyframes icFlip{0%,70%,100%{transform:scaleX(1)}85%{transform:scaleX(-1)}}
+@keyframes icNeedle{0%,100%{transform:rotate(-25deg)}50%{transform:rotate(20deg)}}
+@keyframes icPulse{0%,100%{transform:scale(1)}50%{transform:scale(.78)}}
+@keyframes icGrow{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.7)}}
+@keyframes icFlicker{0%,100%{transform:scale(1,1)}50%{transform:scale(.94,1.06)}}
+/* Bereichs-Etiketten in Heute und Ziele */
+.co-area .ic{width:1.35em;height:1.35em;margin-right:4px;color:var(--accent);vertical-align:-.3em}
+.sheet .mi .ico .ic{width:22px;height:22px}
+/* Ziele: Symbol in weicher Farb-Blase statt Gesicht */
+.zl-blob-ic{width:48px;height:48px;flex:none;border-radius:46% 54% 50% 50%/55% 45% 55% 45%;background:var(--a);color:#fff;display:grid;place-items:center;animation:zlBlob 7s ease-in-out infinite}
+.zl-blob-ic .ic{width:26px;height:26px;stroke-width:2.2}
+.zl-area .zl-blob-ic{width:30px;height:30px;position:absolute;right:16px;top:16px}
+.zl-area .zl-blob-ic .ic{width:17px;height:17px}
+.zl-area{position:relative}
+.zl-area h3{padding-right:28px}
+@keyframes zlBlob{0%,100%{border-radius:46% 54% 50% 50%/55% 45% 55% 45%}50%{border-radius:55% 45% 42% 58%/45% 55% 48% 52%}}
+/* Sonne in den Startkacheln */
+.co-sun{position:absolute;right:16px;top:14px;width:66px;height:66px;color:#FFE08A;pointer-events:none;z-index:0}
+.co-sun .ic{width:66px;height:66px;stroke-width:1.6}
+.co-sun .ic circle{fill:#FFD36B;stroke:none}
+#gzHero.co-hero>*{position:relative;z-index:1}
+#gzHero.co-hero .co-sun{position:absolute;z-index:0}
+#gzHero.co-hero .co-h{padding-right:64px}
+.zl-sun circle{animation:zlGlow 3.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes zlGlow{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+/* Leiste unten: aktiver Reiter hüpft kurz */
+.bnav button[aria-current="page"] svg{animation:icHop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes icHop{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-4px) scale(1.12)}100%{transform:none}}
+/* Ringe füllen sich beim Öffnen */
+.zl.anim .zl-ring circle:last-child{animation:ringIn 1.3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ringIn{from{stroke-dashoffset:var(--c)}}
+.zl.anim .zl-card,.zl.anim .zl-hero{animation:cardIn .6s cubic-bezier(.2,.8,.2,1) both}
+.zl.anim .zl-card:nth-child(n+3){animation-delay:.08s}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px)}}
+/* Abhaken: Haken springt auf, Funken */
+.ic-popped{animation:ckPop .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes ckPop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.ic-burst{position:fixed;width:0;height:0;z-index:60;pointer-events:none}
+.ic-burst i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--c);animation:burst .7s ease-out forwards}
+@keyframes burst{0%{transform:rotate(var(--r)) translateY(0) scale(1);opacity:1}100%{transform:rotate(var(--r)) translateY(-34px) scale(.3);opacity:0}}
+@media (prefers-reduced-motion:reduce){.ic,.ic .ia,.zl-blob-ic,.zl-sun circle,.bnav svg,.zl.anim *,.ic-popped{animation:none!important}}
 </style>
 
 <div class="wrap">
@@ -1669,7 +1732,7 @@ function coDay(st){
   if(!office&&!evening.some(s=>s.id==='kp')) {}   // am Wochenende kein Feierabend-Übergang
   return {morning,day,evening,office,items};
 }
-function coStepHTML(it,now,compact){ return coItemHTML(Object.assign({},it,{compact:!!compact&&!now,area:`${it.at?`<span class="co-at">${esc(it.at)}</span>`:''}${now?'<span class="co-now">jetzt dran</span>':''}${esc(it.area)}`})); }
+function coStepHTML(it,now,compact){ return coItemHTML(Object.assign({},it,{compact:!!compact&&!now,area:`${it.at?`<span class="co-at">${esc(it.at)}</span>`:''}${now?'<span class="co-now">jetzt dran</span>':''}${icon(AREA_ICON[it.area]||'')}${esc(it.area)}`})); }
 function renderHeute(){
   const st=coState(), D=coDay(st), x=tcDay(), t=dt(TD()), now=new Date(), hr=now.getHours()+now.getMinutes()/60, due=ciDue();
   const ph=hr<9&&!(D.morning.every(s=>s.done))?'morgen':hr<9?'tag':hr<17?'tag':'abend';
@@ -1695,7 +1758,7 @@ function renderHeute(){
   const rest=order.filter(k=>k!==ph), before=others.filter((_,i)=>order.indexOf(rest[i])<order.indexOf(ph)).join(''), after=others.filter((_,i)=>order.indexOf(rest[i])>order.indexOf(ph)).join('');
   return `<div class="grid tc co">
     <div class="tc-head s12"><div><div class="tc-date">${WDL[t.getDay()]}, ${t.getDate()}.${t.getMonth()+1}.</div><div class="small muted">${(n=>`${n} Bewegungstag${n===1?'':'e'}`)(tcWeek().filter(tcMoved).length)} diese Woche${save}</div></div><div class="week" aria-label="Bewegungstage diese Woche">${week}</div></div>
-    <section class="card s12 co-hero" id="gzHero" aria-label="Dein Trainer heute">
+    <section class="card s12 co-hero" id="gzHero" aria-label="Dein Trainer heute"><div class="co-sun">${icon('sun')}</div>
       <div class="lab">Dein Trainer heute</div><h2 class="co-h">${esc(hd.t)}</h2><p class="co-s">${esc(hd.s)}</p>
       <div class="co-facts">${coFacts(st)}</div>${due?`<button class="btn go ci-go" data-ci="${due}">${CI_Q[due].title} <small>${CI_Q[due].qs.length} Fragen · ${CI_Q[due].dur}</small></button>`:''}${sunday}</section>
     ${before}${phaseCard}${after}
@@ -3335,19 +3398,60 @@ Antworte NUR mit JSON: {"days":[{"date":"${ws}","title":"Gericht","thermomix":tr
   mpBusy=false; render();
 }
 
+/* ================= SYMBOLE: eigene Strich-Symbole mit sanfter Bewegung (bei „Bewegung reduzieren“ still) ================= */
+const ICONS={
+  sun:{a:'spin',d:'<circle cx="12" cy="12" r="4.2"/><g class="ia"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g>'},
+  moon:{a:'twinkle',d:'<path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z"/><g class="ia"><path d="M17 3.5v2.6M15.7 4.8h2.6"/><circle cx="20.5" cy="9" r=".6" fill="currentColor"/></g>'},
+  kb:{a:'bob',d:'<path d="M8.6 9.4V7.6a3.4 3.4 0 0 1 6.8 0v1.8"/><circle cx="12" cy="14.6" r="6.2"/><path d="M9.8 14.6h4.4" opacity=".55"/>'},
+  bowl:{a:'steam',d:'<path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><g class="ia"><path d="M9 8.4c0-1.2 1.2-1.4 1.2-2.6M13.6 8.4c0-1.2 1.2-1.4 1.2-2.6"/></g>'},
+  breath:{a:'drift',d:'<g class="ia"><path d="M3 9h10.5a2.8 2.8 0 1 0-2.8-2.8"/><path d="M3 15h14a2.8 2.8 0 1 1-2.8 2.8"/><path d="M3 12h7"/></g>'},
+  heart:{a:'beat',d:'<g class="ia"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></g>'},
+  spark:{a:'twinkle',d:'<path d="M11 3.5l1.9 5.2 5.2 1.9-5.2 1.9L11 17.7l-1.9-5.2-5.2-1.9 5.2-1.9z"/><g class="ia"><path d="M18.5 15.5v4M16.5 17.5h4"/></g>'},
+  stretch:{a:'wiggle',d:'<circle cx="12" cy="4.6" r="2"/><g class="ia"><path d="M4.5 8.5L12 9.6l7.5-2.2M12 9.6v4.4l-4 6.5M12 14l4 6.5"/></g>'},
+  friends:{a:'bob',d:'<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.4"/><path d="M3 19.5a5.5 5.5 0 0 1 11 0M14 19.5a4.4 4.4 0 0 1 7.5-3.1"/>'},
+  phone:{a:'wiggle',d:'<g class="ia"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.6 18h2.8"/></g>'},
+  work:{a:'bob',d:'<rect x="3.5" y="7.5" width="17" height="12" rx="2.6"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12.5h17"/>'},
+  coin:{a:'flip',d:'<g class="ia"><circle cx="12" cy="12" r="8.2"/><path d="M14.6 9a3.4 3.4 0 1 0 0 6M8 11h5M8 13.2h5"/></g>'},
+  scale:{a:'needle',d:'<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M7.6 10.4a5.6 5.6 0 0 1 8.8 0"/><g class="ia"><path d="M12 12.2l1.4-3.4"/></g>'},
+  target:{a:'pulse',d:'<circle cx="12" cy="12" r="8.6"/><g class="ia"><circle cx="12" cy="12" r="4.6"/></g><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'},
+  chart:{a:'grow',d:'<path d="M3.5 20.5h17"/><g class="ia"><path d="M7 17V11M12 17V6.5M17 17v-4"/></g>'},
+  check:{a:'pulse',d:'<rect x="4" y="3.5" width="16" height="17" rx="3.5"/><g class="ia"><path d="M8.2 12.3l2.5 2.5 5-5.2"/></g>'},
+  chat:{a:'bob',d:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5z"/><g class="ia"><circle cx="9" cy="10.6" r=".9" fill="currentColor"/><circle cx="12" cy="10.6" r=".9" fill="currentColor"/><circle cx="15" cy="10.6" r=".9" fill="currentColor"/></g>'},
+  flame:{a:'flicker',d:'<g class="ia"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.1 0-3.7 3.3-5.6 3.9-9.4 2.2 1.4 3.4 3.4 3.5 5.6.9-.6 1.6-1.6 1.8-2.8 1.9 1.6 3.8 4 3.8 6.6 0 3.5-2.6 6.1-6.5 6.1z"/></g>'},
+  trend:{a:'grow',d:'<g class="ia"><path d="M3.5 17l5.5-5.5 4 3.5 7.5-8"/><path d="M15.5 7h5v5"/></g>'},
+  pen:{a:'wiggle',d:'<g class="ia"><path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13.5 6.5l4 4"/></g>'},
+  walk:{a:'bob',d:'<circle cx="13" cy="4.5" r="2"/><path d="M11 21l2-5.5-2.5-2.5 1-5 3.5 3 3 1M10.5 8L7 10v3.5M13 15.5l3 5.5"/>'}};
+const icon=(n,cls='')=>{ const I=ICONS[n]; if(!I) return ''; return `<svg class="ic ic-${I.a} ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I.d}</svg>`; };
+const AREA_ICON={'Check-in':'spark','Bewegung':'kb','Kraft-Häppchen':'kb','Bewegen':'walk','Draußen':'sun','Essen':'bowl','Kopf':'breath','Schlaf':'moon','Entspannung':'moon',
+  'Sprunggelenk':'stretch','Hüfte':'stretch','Nacken':'stretch','Brust & Schulter':'stretch','oberer Rücken':'stretch','Beinrückseite':'stretch','Rücken':'stretch','Sprunggelenk & Hüfte':'stretch','Hüfte & Rücken':'stretch'};
+const MENU_ICON={workout:'kb',food:'bowl',tag:'check',werte:'chart',coach:'chat',rec:'heart',str:'flame',slp:'moon',trn:'chart',trd:'trend',jrn:'pen'};
+document.querySelectorAll('#sheet [data-mv]').forEach(b=>{ const i=b.querySelector('.ico'), n=MENU_ICON[b.dataset.mv]; if(i&&n) i.innerHTML=icon(n); });
+/* Abhaken: der gerade getippte Haken springt kurz auf und sprüht ein paar Funken */
+let icLastCk=null;
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.co-ck,.zl-wk'); icLastCk=b?['tc','k','v','a','ci','zl'].map(k=>b.dataset[k]||'').join('|'):null; },true);
+function icPop(v){
+  if(!icLastCk) return; const key=icLastCk; icLastCk=null;
+  const el=[...v.querySelectorAll('.co-ck[aria-pressed="true"],.zl-wk.g')].find(b=>['tc','k','v','a','ci','zl'].map(k=>b.dataset[k]||'').join('|')===key); if(!el) return;
+  el.classList.add('ic-popped');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r=el.getBoundingClientRect(), box=document.createElement('div'); box.className='ic-burst'; box.style.left=(r.left+r.width/2)+'px'; box.style.top=(r.top+r.height/2)+'px';
+  box.innerHTML=[0,1,2,3,4,5,6,7].map(i=>`<i style="--r:${i*45}deg;--c:${['#FF7F45','#F2A81D','#2EB67D','#4F7DF3'][i%4]}"></i>`).join('');
+  document.body.appendChild(box); setTimeout(()=>box.remove(),800);
+}
+
 /* ================= ZIELE 2027: eigener Bereich, warm und rund (früher eigenes Ziele-Dashboard) ================= */
 /* Daten: Doc ziele/main {word, identity, amp:{bereich:{Montag:'g'|'y'|'r'}}, cur:{bereich:Zahl}, ratings:{YYYY-MM:{bereich:1–10}}, stepIdx, stepsDone:[Datum]}.
    Training, Freunde und Schlaf kommen automatisch aus Uhr und Cockpit (g27Week), Gewicht aus tcWeights. Antippen eines Wochenkästchens überschreibt. */
 const ZL_AREAS=[
-  {id:'gewicht',core:1,name:'Gewicht',c:'#FF7F45',type:'weight',text:'Am 31.12.2027 wiege ich 105 kg.',unit:'kg'},
-  {id:'training',core:1,name:'Morgentraining',c:'#4F7DF3',type:'weeks',auto:1,target:40,unit:'Wochen mit 5 Trainings',text:'Ich trainiere an fünf Morgen pro Woche.',q:['3 pro Woche (Vorlauf)','5 pro Woche','5 pro Woche','5 pro Woche','5 pro Woche']},
-  {id:'freunde',core:1,name:'Freunde',c:'#F2A81D',type:'weeks',auto:1,target:46,unit:'Wochen mit Treffen',text:'Ich treffe jede Woche mindestens einen Freund.',q:['1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche']},
-  {id:'schlaf',name:'Schlaf',c:'#7E6CE6',type:'weeks',auto:1,target:40,unit:'Wochen im Ziel',text:'In 4 von 5 Nächten vor Arbeitstagen bin ich bis 22:30 Uhr eingeschlafen.',q:['Start im Januar','3 von 5 bis 22:45','3 von 5 bis 22:45','4 von 5 bis 22:30','4 von 5 bis 22:30']},
-  {id:'instagram',name:'Instagram',c:'#EC6A9C',type:'weeks',target:40,unit:'Wochen im Limit',text:'Höchstens 30 Minuten Instagram pro Tag, ab 21 Uhr gar nicht.',q:['Limit 60 Minuten','Limit 60 Minuten','Limit 45 Minuten','Limit 30 Minuten','Limit 30 Minuten']},
-  {id:'familie',name:'Familie',c:'#22A87A',type:'weeks',target:40,unit:'Wochen im Ziel',text:'An 4 von 5 gemeinsamen Abendessen ist die Stimmung entspannt.',q:['Start im Januar','Ankommens-Ritual steht','3 von 5 entspannt','3 von 5 entspannt','4 von 5 entspannt']},
-  {id:'partner',name:'Partnerschaft',c:'#E8574F',type:'count',target:6,start:0,unit:'Paartage',text:'Sechs Tage nur zu zweit mit Janina, alle zwei Monate einer.',q:['Bis 31.01. alle 6 Termine im Kalender','1 Paartag','3 Paartage','4 Paartage','6 Paartage']},
-  {id:'arbeit',name:'Arbeit',c:'#1E9BB0',type:'value',target:10,start:3,unit:'Anrufe pro Tag',text:'Sarina schafft im aktiven Innendienst 10 qualitative Anrufe pro Tag.',q:['Startgespräch am 11.12.','Jan 5 · Feb 7 · Mär 10','10 halten','10 halten','10 halten']},
-  {id:'geld',name:'Finanzen',c:'#6FA82C',type:'count',target:12,start:0,unit:'Monate im Plus',text:'Jeder Monat endet im Plus, alle Töpfe werden monatlich bespart.',q:['Kassensturz mit Janina bis 31.01.','Budget mit Töpfen bis 31.03.','Jeder Monat im Plus','Jeder Monat im Plus','Jeder Monat im Plus']}];
+  {id:'gewicht',ic:'scale',core:1,name:'Gewicht',c:'#FF7F45',type:'weight',text:'Am 31.12.2027 wiege ich 105 kg.',unit:'kg'},
+  {id:'training',ic:'kb',core:1,name:'Morgentraining',c:'#4F7DF3',type:'weeks',auto:1,target:40,unit:'Wochen mit 5 Trainings',text:'Ich trainiere an fünf Morgen pro Woche.',q:['3 pro Woche (Vorlauf)','5 pro Woche','5 pro Woche','5 pro Woche','5 pro Woche']},
+  {id:'freunde',ic:'friends',core:1,name:'Freunde',c:'#F2A81D',type:'weeks',auto:1,target:46,unit:'Wochen mit Treffen',text:'Ich treffe jede Woche mindestens einen Freund.',q:['1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche']},
+  {id:'schlaf',ic:'moon',name:'Schlaf',c:'#7E6CE6',type:'weeks',auto:1,target:40,unit:'Wochen im Ziel',text:'In 4 von 5 Nächten vor Arbeitstagen bin ich bis 22:30 Uhr eingeschlafen.',q:['Start im Januar','3 von 5 bis 22:45','3 von 5 bis 22:45','4 von 5 bis 22:30','4 von 5 bis 22:30']},
+  {id:'instagram',ic:'phone',name:'Instagram',c:'#EC6A9C',type:'weeks',target:40,unit:'Wochen im Limit',text:'Höchstens 30 Minuten Instagram pro Tag, ab 21 Uhr gar nicht.',q:['Limit 60 Minuten','Limit 60 Minuten','Limit 45 Minuten','Limit 30 Minuten','Limit 30 Minuten']},
+  {id:'familie',ic:'bowl',name:'Familie',c:'#22A87A',type:'weeks',target:40,unit:'Wochen im Ziel',text:'An 4 von 5 gemeinsamen Abendessen ist die Stimmung entspannt.',q:['Start im Januar','Ankommens-Ritual steht','3 von 5 entspannt','3 von 5 entspannt','4 von 5 entspannt']},
+  {id:'partner',ic:'heart',name:'Partnerschaft',c:'#E8574F',type:'count',target:6,start:0,unit:'Paartage',text:'Sechs Tage nur zu zweit mit Janina, alle zwei Monate einer.',q:['Bis 31.01. alle 6 Termine im Kalender','1 Paartag','3 Paartage','4 Paartage','6 Paartage']},
+  {id:'arbeit',ic:'work',name:'Arbeit',c:'#1E9BB0',type:'value',target:10,start:3,unit:'Anrufe pro Tag',text:'Sarina schafft im aktiven Innendienst 10 qualitative Anrufe pro Tag.',q:['Startgespräch am 11.12.','Jan 5 · Feb 7 · Mär 10','10 halten','10 halten','10 halten']},
+  {id:'geld',ic:'coin',name:'Finanzen',c:'#6FA82C',type:'count',target:12,start:0,unit:'Monate im Plus',text:'Jeder Monat endet im Plus, alle Töpfe werden monatlich bespart.',q:['Kassensturz mit Janina bis 31.01.','Budget mit Töpfen bis 31.03.','Jeder Monat im Plus','Jeder Monat im Plus','Jeder Monat im Plus']}];
 const ZL_WHEEL=[['training','Körper'],['freunde','Freunde'],['schlaf','Schlaf'],['instagram','Instagram'],['familie','Familie'],['partner','Partner'],['arbeit','Arbeit'],['geld','Finanzen']];
 const ZL_STEPS=['Einem Freund schreiben, Tag und Uhrzeit ausmachen','Kettlebell und Sportsachen für morgen bereitlegen','Nächsten Paartag in den Kalender eintragen','Kontoauszug öffnen, Monatssaldo notieren','5 Minuten nur mit David, ohne Handy','Eine Sache von der Haushaltsliste anfangen','Janina fragen, was ihr beim Heimkommen hilft','Handy heute Abend um 21 Uhr in die Küche legen'];
 const ZL_Y0='2027-01-04';   // erster Montag 2027
@@ -3391,8 +3495,9 @@ function zlRing(p,color,size,inner){
   const r=size/2-9, c=2*Math.PI*r, d=Math.max(0,Math.min(1,p))*c;
   return `<div class="zl-ring" style="width:${size}px;height:${size}px"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">
     <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="color-mix(in srgb,${color} 18%,transparent)" stroke-width="12"/>
-    ${d>0.5?'':'<!--'}<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${d.toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size/2} ${size/2})"/>${d>0.5?'':'-->'}</svg><div class="zl-ri">${inner}</div></div>`;
+    ${d>0.5?'':'<!--'}<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(c-d).toFixed(1)}" style="--c:${c.toFixed(1)}" transform="rotate(-90 ${size/2} ${size/2})"/>${d>0.5?'':'-->'}</svg><div class="zl-ri">${inner}</div></div>`;
 }
+const zlBlobIc=(n,c)=>`<span class="zl-blob-ic" style="--a:${c}">${icon(n)}</span>`;
 const ZL_FACE=c=>`<svg class="zl-face" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4c14 0 26 9 26 25s-11 27-26 27S4 46 4 30 16 4 30 4z" fill="${c}"/><circle cx="22" cy="27" r="3" fill="#2D2A26"/><circle cx="38" cy="27" r="3" fill="#2D2A26"/><path d="M22 37q8 7 16 0" stroke="#2D2A26" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
 function zlWeeksRow(a){
   const q=zlQuarter(), ws=q?zlYearWeeks().slice(13*(q-1),13*q):(()=>{ const o=[]; for(let w=tcMonday(G27.start); w<ZL_Y0; w=addDays(w,7)) o.push(w); return o; })();
@@ -3450,17 +3555,17 @@ function renderZiele(){
     if(a.type==='weight') extra=`<div class="zl-wline"><span>Plan heute <b>${nf(w.path,1)} kg</b></span><span>${w.date?`gewogen ${dshort(w.date)}`:'noch kein Gewicht eingetragen'}</span></div>${zlWeightChart(w)}`;
     else { const r=g27Week(tcMonday(t)), k=a.id==='training'?'train':'friend';
       extra=`<div class="zl-thisw"><span>Diese Woche</span><div class="zl-dots">${r[k].dots.map((v,i)=>`<i class="${v}" title="${WD[dt(r.ds[i]).getDay()]}">${WD[dt(r.ds[i]).getDay()][0]}</i>`).join('')}</div><b>${r[k].n}/${r[k].goal}</b></div>${zlWeeksRow(a)}`; }
-    return `<section class="zl-card zl-core" style="--a:${a.c}"><div class="zl-ch">${ZL_FACE(a.c)}<div><div class="zl-tag">${esc(a.name)}</div><h3>${esc(a.text)}</h3></div></div>
+    return `<section class="zl-card zl-core" style="--a:${a.c}"><div class="zl-ch">${zlBlobIc(a.ic,a.c)}<div><div class="zl-tag">${esc(a.name)}</div><h3>${esc(a.text)}</h3></div></div>
       <div class="zl-cb">${zlRing(P.p,a.c,128,`<b>${P.big}</b><small>${P.sub}</small>`)}<div class="zl-cm"><div class="zl-lab">${esc(P.lab)}</div>${a.q?`<div class="zl-qz"><span>${q?'Quartal '+q:'Jetzt'}</span>${esc(a.q[q])}</div>`:''}</div></div>${extra}</section>`; }).join('');
   // Lebensbereiche
   const areas=ZL_AREAS.filter(a=>!a.core).map(a=>{ const P=zlProgress(a), cnt=a.type!=='weeks';
-    return `<section class="zl-card zl-area" style="--a:${a.c}"><div class="zl-ah">${zlRing(P.p,a.c,76,`<b>${P.big}</b><small>${P.sub}</small>`)}<div><div class="zl-tag">${esc(a.name)}</div><h3>${esc(a.text)}</h3></div></div>
+    return `<section class="zl-card zl-area" style="--a:${a.c}">${zlBlobIc(a.ic,a.c)}<div class="zl-ah">${zlRing(P.p,a.c,76,`<b>${P.big}</b><small>${P.sub}</small>`)}<div><div class="zl-tag">${esc(a.name)}</div><h3>${esc(a.text)}</h3></div></div>
       <div class="zl-qz"><span>${q?'Quartal '+q:'Jetzt'}</span>${esc(a.q[q])}</div>
       ${cnt?`<div class="zl-cnt"><button type="button" data-zl="cur" data-a="${a.id}" data-v="-1" aria-label="${esc(a.unit)} weniger">−</button><span><b>${P.big}</b> ${esc(a.unit)}</span><button type="button" data-zl="cur" data-a="${a.id}" data-v="1" aria-label="${esc(a.unit)} mehr">+</button></div>`
         :`${zlWeeksRow(a)}<div class="zl-hint">${a.auto?'Kommt von der Uhr. ':''}Woche antippen: grün, gelb, rot.</div>`}</section>`; }).join('');
   // 5-Minuten-Schritt
   const st=ZL_STEPS[(Z.stepIdx||0)%ZL_STEPS.length], doneToday=(Z.stepsDone||[]).includes(t), run=!!zlTimer.end;
-  const step=`<section class="zl-card zl-step s12"><div class="zl-ch">${ZL_FACE('#FFC94D')}<div><div class="zl-tag">Dein 5-Minuten-Schritt</div><h3>${esc(st)}</h3></div></div>
+  const step=`<section class="zl-card zl-step s12"><div class="zl-ch">${zlBlobIc('spark','#F5B82E')}<div><div class="zl-tag">Dein 5-Minuten-Schritt</div><h3>${esc(st)}</h3></div></div>
     ${doneToday?`<p class="zl-yay">Heute geschafft. Machen statt zerdenken. ${(Z.stepsDone||[]).length>1?`Schon ${(Z.stepsDone||[]).length} Schritte insgesamt.`:''}</p>`:''}
     <div class="zl-btns">${run?`<span class="zl-time" id="zlTime">${mmss((zlTimer.end-Date.now())/1000)}</span><button type="button" class="zl-btn ghost" data-zl="timer">Stopp</button>`:`<button type="button" class="zl-btn" data-zl="timer">5 Minuten starten</button>`}
       <button type="button" class="zl-btn ${run?'':'ghost'}" data-zl="stepdone">Geschafft</button><button type="button" class="zl-btn ghost" data-zl="stepnext">Anderer</button></div></section>`;
@@ -3469,7 +3574,8 @@ function renderZiele(){
   const wheel=`<section class="zl-card s12 zl-wheelc"><h2>Lebensrad · ${new Date(t+'T12:00:00').toLocaleDateString('de-DE',{month:'long'})}</h2><p class="zl-sub">Einmal im Monat: Wie zufrieden bist du gerade, von 1 bis 10?${wh.prevM?' Gestrichelt: der Monat davor.':''}</p>
     <div class="zl-wgrid"><div>${wh.svg}</div><div class="zl-rates">${ZL_WHEEL.map(([id,lab])=>{ const a=zlArea(id), v=wh.r[id]; return `<label style="--a:${a.c}"><span>${esc(lab)}</span><input type="range" min="1" max="10" step="1" value="${v||5}" data-zlr="${id}" class="${v?'set':''}" aria-label="${esc(lab)} von 1 bis 10"><b id="zlr-${id}">${v||'–'}</b></label>`; }).join('')}</div></div></section>`;
   const save=dbState==='an'?(zlDirty?'wird gespeichert …':''):dbState==='lade'?'':'nur in diesem Browser gespeichert';
-  return `<div class="grid zl">${hero}${proud}
+  const anim=!zlUi.seen; if(anim) setTimeout(()=>{ zlUi.seen=true; },1400);
+  return `<div class="grid zl ${anim?'anim':''}">${hero}${proud}
     <div class="s12 zl-sec"><h2>Deine drei Kernziele</h2></div><div class="s12 zl-areas zl-cores">${core}</div>
     <div class="s12 zl-sec"><h2>Deine Lebensbereiche</h2><p>Je ein Ziel für 2027. Ein Quartal ist grün ab 9 von 13 grünen Wochen.</p></div><div class="s12 zl-areas">${areas}</div>
     ${step}${wheel}<p class="s12 zl-foot">${save}</p></div>`;
@@ -3498,6 +3604,7 @@ window.addEventListener('error',e=>{ const f=$('#foot'); if(f) f.textContent='Fe
 const DAYVIEWS = ['rec','str','slp'];
 function render(){
   if (!DATA) return;
+  if (view!=='ziele' && typeof zlUi!=='undefined') zlUi.seen=false;
   const active = document.activeElement && document.activeElement.id;
   $('#daynav').classList.toggle('hidden', !DAYVIEWS.includes(view));
   document.querySelector('header.top').classList.toggle('hidden', ['heute','ziele'].includes(view));
@@ -3531,7 +3638,7 @@ function render(){
   v.querySelectorAll('[data-g27]').forEach(i=>i.addEventListener('input',()=>{ tcUi['g27'+i.dataset.g27]=i.value; }));
   v.querySelectorAll('[data-ci]').forEach(b=>b.addEventListener('click',()=>ciOpen(b.dataset.ci)));
   v.querySelectorAll('[data-gzper]').forEach(b=>b.addEventListener('click',()=>{ gzPer=+b.dataset.gzper; try{localStorage.setItem('cockpit.gzPer',gzPer);}catch(e){} render(); })); v.querySelectorAll('[data-tcev]').forEach(t=>t.addEventListener('input',tcInput));
-  bindJournal(v); if(view==='coach') bindCoach(v); if(view==='workout') bindWorkout(v); if(view==='food') bindFood(v); if(view==='trd') bindTrd(v); if(view==='ziele') bindZiele(v); tipBind(v);
+  bindJournal(v); if(view==='coach') bindCoach(v); if(view==='workout') bindWorkout(v); if(view==='food') bindFood(v); if(view==='trd') bindTrd(v); if(view==='ziele') bindZiele(v); icPop(v); tipBind(v);
   if (active){ const el=document.getElementById(active); if(el && el.focus) el.focus(); }
 }
 function saveView(){ try{ localStorage.setItem('cockpit.view',view); }catch(e){} }
