@@ -58,8 +58,8 @@ const tests = {
   async 'Cockpit: alle Bereiche lassen sich öffnen'(b) {
     const { page, errors } = await open(b, 'cockpit', DATA);
     await page.waitForFunction(() => document.querySelector('#view').innerText.length > 50);
-    assert.strictEqual(await page.locator('#bnav button').count(), 3, 'drei Bereiche unten');
-    for (const t of ['uebersicht', 'heute']) {
+    assert.strictEqual(await page.locator('#bnav button').count(), 4, 'vier Bereiche unten');
+    for (const t of ['uebersicht', 'ziele', 'heute']) {
       await page.click(`#bnav button[data-t="${t}"]`);
       assert.ok((await page.locator('#view').innerText()).length > 20, t);
     }
