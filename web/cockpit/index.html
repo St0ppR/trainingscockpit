@@ -649,13 +649,55 @@ async function initDb(){
   try { db = await window.claude.use('db'); } catch(e){ db = null; }
   if (!db){ dbState='aus'; render(); return; }
   dbState='an';
-  tcInitDb(); tcFlush();
+  tcInitDb(); tcFlush(); wgInit();
   db.collection('journal').onSnapshot(s=>{ store.journal={}; s.docs.forEach(d=>store.journal[d.id]=own(d.data())); emit(); }, ()=>{});
   db.collection('coach').onSnapshot(s=>{ store.coach={}; s.docs.forEach(d=>store.coach[d.id]=own(d.data())); emit(); }, ()=>{});
   db.collection('meals').onSnapshot(s=>{ store.meals={}; s.docs.forEach(d=>store.meals[d.id]=own(d.data())); emit(); }, ()=>{});
   db.collection('mealplan').onSnapshot(s=>{ store.mealplan={}; s.docs.forEach(d=>store.mealplan[d.id]=own(d.data())); emit(); }, ()=>{});
   db.doc('insights/verlauf').onSnapshot(s=>{ store.verlauf = s.exists ? own(s.data()) : null; emit(); }, ()=>{});
   db.doc('profile/main').onSnapshot(s=>{ store.profile = s.exists ? own(s.data()) : null; emit(); }, ()=>{});
+}
+/* ---------- Widget „Tagesbogen“: Eingaben aus der Google-Tabelle „Trainingscockpit Eingaben“ übernehmen ----------
+   Das iPhone-Widget schreibt jede Eingabe als Zeile Zeit | Datum | Bereich | Feld | Wert; das Blatt „Letzte“ liefert die letzten 14 Tage.
+   Je Tag merkt sich days/<d>.widget, welche Zeile (Zeit) pro Feld schon übernommen ist: Änderungen hier im Cockpit überschreibt das Widget erst mit einer neueren Eingabe. */
+const WG_SHEET='15pQjfoquUR5L2DEWqQmhqDSCeCuYFw9TbC3bQn3daBU';
+let wgState='aus', wgLast=0;
+function wgRows(r){
+  let p=r&&r.payload; if(typeof p==='string'){ try{ p=JSON.parse(p); }catch(e){ p=null; } }
+  if(!p&&r&&Array.isArray(r.content)) for(const c of r.content){ if(c&&c.type==='text'){ try{ p=JSON.parse(c.text); break; }catch(e){} } }
+  if(p&&p.content&&!p.values&&!p.range) p=p.content;
+  if(!p||typeof p!=='object') throw new Error('Tabelle nicht lesbar');
+  return (Array.isArray(p.values)?p.values:[]).filter(v=>Array.isArray(v)&&v.length>=5&&/^\d{4}-\d{2}-\d{2}$/.test(String(v[1]))).map(v=>v.map(c=>String(c).trim()));
+}
+function wgApply(rows){
+  const changed=new Set();
+  rows.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).forEach(([zeit,d,b,f,v])=>{
+    const key=b+'.'+f, x=own(store.days[d])||{}; x.widget=Object.assign({},x.widget);
+    if(x.widget[key]&&x.widget[key]>=zeit) return;
+    x.widget[key]=zeit; const del=v==='-'||v==='', n=+String(v).replace(',','.'), at=new Date(zeit.replace(' ','T')).toISOString();
+    if(b==='am'||b==='pm'){ if(!['sleep','energy','mood','min','stress','focus','day','food'].includes(f)) return;
+      x[b]=Object.assign({},x[b]); if(del) delete x[b][f]; else { x[b][f]=n; x[b].at=x[b].at||at; }
+      if(b==='am'&&['sleep','energy','mood'].includes(f)){ x.checkin=Object.assign({},x.checkin); x.checkin[f]=del?null:s5(n); } }
+    else if(b==='tag'&&f==='training'){
+      if(del){ if(x.training&&x.training.src==='widget') delete x.training; }
+      else if(x.training&&x.training.tier) x.training=Object.assign({},x.training,{rpe:n});
+      else { let t='std', ses='Training'; try{ if(d===TD()){ const st=coState(); t=coTier(st)||'std'; ses=t==='quick'?CO_QUICK.title:tcSession({band:st.lvl==='low'?'red':st.lvl==='good'?'green':'yellow'}).title; } }catch(e){}
+        x.training={tier:t,session:ses,at,rpe:n,src:'widget'}; x.habits=Object.assign({},x.habits,{move:true});
+        if(t==='quick'){ x.reps=Object.assign({},x.reps); x.reps.push=(x.reps.push||0)+CO_QUICK.reps.push; x.reps.squat=(x.reps.squat||0)+CO_QUICK.reps.squat; } } }
+    else if(b==='tag'&&['protein','snack','arrive'].includes(f)){ x.habits=Object.assign({},x.habits); x.habits[f]=!del&&n===1; }
+    else if(b==='tag'&&f==='nosweets') x.nosweets=del?null:n===1;
+    else return;
+    x.updatedAt=new Date().toISOString(); store.days[d]=x; changed.add(d);
+  });
+  if(changed.size){ changed.forEach(d=>tcDirty.add(d)); tcSaveLocal(); render(); clearTimeout(tcSaveT); tcSaveT=setTimeout(tcFlush,600); }
+  return changed.size;
+}
+async function wgInit(){
+  let mcp=null; try{ mcp=await window.claude.use('mcp'); }catch(e){}
+  if(!mcp){ wgState='aus'; return; }
+  const run=async()=>{ try{ const r=await mcp.callTool('Google Sheets','get_values',{spreadsheetId:WG_SHEET,range:'Letzte!A1:E800'}); wgApply(wgRows(r)); wgState='an'; wgLast=Date.now(); }catch(e){ wgState='fehler'; } };
+  await run();
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-wgLast>60000) run(); });
 }
 const latestCoach = () => { const ks=Object.keys(store.coach).sort(); return ks.length? store.coach[ks[ks.length-1]] : null; };
 const latestWeekPlan = () => { const ks=Object.keys(store.coach).sort().reverse(); for(const k of ks){ if(store.coach[k].weekPlan) return store.coach[k]; } return null; };

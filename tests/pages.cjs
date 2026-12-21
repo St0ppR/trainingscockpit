@@ -448,6 +448,36 @@ const tests = {
     assert.ok(await noHScroll(page));
     assert.deepStrictEqual(errors, []);
   },
+  async 'Widget Tagesbogen: Eingaben aus der Google-Tabelle landen im Tag'(b) {
+    // Laufzeit nachgebaut: db ohne Daten, mcp liefert Zeilen aus dem Blatt „Letzte“ (ausgedachte Werte)
+    const init = () => {
+      const day = new Date(); day.setHours(12); const d = day.toISOString().slice(0, 10), y = new Date(day - 864e5).toISOString().slice(0, 10);
+      const rows = [[d + ' 06:10', d, 'am', 'sleep', '3'], [d + ' 06:10', d, 'am', 'energy', '8'], [d + ' 06:10', d, 'am', 'mood', '5'], [d + ' 06:10', d, 'am', 'min', '20'],
+        [d + ' 06:40', d, 'tag', 'training', '9'], [d + ' 07:00', d, 'tag', 'protein', '1'], [d + ' 07:05', d, 'tag', 'protein', '-'],
+        [y + ' 20:10', y, 'tag', 'nosweets', '1'], [y + ' 20:12', y, 'pm', 'stress', '8'], ['x', 'kaputt', 'am', 'sleep', '1']];
+      const snap = { docs: [], exists: false, data: () => null }, noop = () => () => {};
+      const db = { collection: () => ({ onSnapshot: (f) => { f(snap); return () => {}; } }), doc: () => ({ onSnapshot: (f) => { f(snap); return () => {}; }, set: async () => {} }) };
+      window.__mcpCalls = [];
+      const mcp = { callTool: async (server, tool, input) => { window.__mcpCalls.push([server, tool, input.range]); return { payload: { range: 'Letzte!A1:E800', values: rows } }; } };
+      window.claude = { use: async n => (n === 'db' ? db : n === 'mcp' ? mcp : null) };
+      window.__days = [d, y];
+    };
+    const { page, errors } = await open(b, 'cockpit', DATA, 390, null, init, { ci: null });
+    await page.waitForFunction(() => window.__mcpCalls && window.__mcpCalls.length > 0);
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => { const [d, y] = window.__days, s = JSON.parse(localStorage.getItem('cockpit.days') || '{}'); return { t: s[d], y: s[y], calls: window.__mcpCalls }; });
+    assert.deepStrictEqual(r.calls[0], ['Google Sheets', 'get_values', 'Letzte!A1:E800']);
+    assert.strictEqual(r.t.am.sleep, 3); assert.strictEqual(r.t.am.min, 20); assert.ok(r.t.am.at);
+    assert.strictEqual(r.t.checkin.sleep, 2, 'ältere Teile lesen 1–5');
+    assert.ok(r.t.training && r.t.training.tier && r.t.training.rpe === 9 && r.t.training.src === 'widget');
+    assert.strictEqual(r.t.habits.move, true); assert.strictEqual(r.t.habits.protein, false, '„-“ nimmt zurück');
+    assert.strictEqual(r.y.nosweets, true); assert.strictEqual(r.y.pm.stress, 8);
+    // eine Änderung im Cockpit bleibt, solange keine neuere Widget-Zeile kommt
+    await page.evaluate(() => { const d = window.__days[0]; store.days[d].am.sleep = 6; wgApply([[d + ' 06:10', d, 'am', 'sleep', '3']]); });
+    assert.strictEqual(await page.evaluate(() => store.days[window.__days[0]].am.sleep), 6);
+    assert.ok(!/undefined|NaN/.test(await page.locator('#view').innerText()));
+    assert.deepStrictEqual(errors, []);
+  },
   async 'Tagescoach: Check-in ausfüllen ohne Fehler'(b) {
     const { page, errors } = await open(b, 'tagescoach', DATA);
     await page.waitForSelector('[data-sc="energy"]');
