@@ -3593,6 +3593,21 @@ function bindZiele(v){
     i.addEventListener('change',()=>{ const m=TD().slice(0,7); zlPatch(Z=>{ Z.ratings=Object.assign({},Z.ratings); Z.ratings[m]=Object.assign({},Z.ratings[m],{[i.dataset.zlr]:+i.value}); }); }); });
 }
 function zlTimerStop(){ clearInterval(zlTimer.iv); zlTimer={end:null,iv:null}; }
+/* ---------- Zahlen fürs iPhone-Widget „Ziele 2027“: Doc widget/ziele, eine geplante Aufgabe gibt sie täglich ans Widget weiter ---------- */
+let zlWLast='', zlWT=null;
+function zlWidgetSum(){
+  const t=TD(), mon=tcMonday(t), r=g27Week(mon), w=zlWeight(), Z=store.ziele, q=zlQuarter(), dots=a=>a.map(v=>v==='on'?1:0);
+  return {week:mon, word:Z.word||'Machen',
+    train:{n:r.train.n, goal:r.train.goal, dots:dots(r.train.dots)}, friend:{n:r.friend.n, goal:1, dots:dots(r.friend.dots)},
+    kg:w.date?Math.round(w.cur*10)/10:null, kgDate:w.date||null, kgLost:Math.round(w.lost*10)/10, kgPlan:Math.round(w.path*10)/10,
+    greenTrain:zlGreen('training'), greenFriend:zlGreen('freunde'), preTrain:zlGreen('training',G27.start), preFriend:zlGreen('freunde',G27.start),
+    step:ZL_STEPS[(Z.stepIdx||0)%ZL_STEPS.length], stepDone:(Z.stepsDone||[]).includes(t)};
+}
+function zlWidgetSync(){
+  if(!db||!DATA) return; let x; try{ x=zlWidgetSum(); }catch(e){ return; }
+  const k=JSON.stringify(x); if(k===zlWLast) return; zlWLast=k;
+  clearTimeout(zlWT); zlWT=setTimeout(()=>{ db.doc('widget/ziele').set(Object.assign({at:new Date().toISOString()},x)).catch(()=>{ zlWLast=''; }); },1500);
+}
 function zlTeaser(){
   const core=ZL_AREAS.filter(a=>a.core);
   return `<button class="s12 zl-teaser" data-goview="ziele"><span class="zl-tw">${esc(store.ziele.word||'Machen')}.</span><span class="zl-tr">${core.map(a=>{ const P=zlProgress(a); return zlRing(P.p,a.c,46,''); }).join('')}</span><span class="zl-tt">Deine Ziele 2027 ›</span></button>`;
@@ -3638,7 +3653,7 @@ function render(){
   v.querySelectorAll('[data-g27]').forEach(i=>i.addEventListener('input',()=>{ tcUi['g27'+i.dataset.g27]=i.value; }));
   v.querySelectorAll('[data-ci]').forEach(b=>b.addEventListener('click',()=>ciOpen(b.dataset.ci)));
   v.querySelectorAll('[data-gzper]').forEach(b=>b.addEventListener('click',()=>{ gzPer=+b.dataset.gzper; try{localStorage.setItem('cockpit.gzPer',gzPer);}catch(e){} render(); })); v.querySelectorAll('[data-tcev]').forEach(t=>t.addEventListener('input',tcInput));
-  bindJournal(v); if(view==='coach') bindCoach(v); if(view==='workout') bindWorkout(v); if(view==='food') bindFood(v); if(view==='trd') bindTrd(v); if(view==='ziele') bindZiele(v); icPop(v); tipBind(v);
+  bindJournal(v); if(view==='coach') bindCoach(v); if(view==='workout') bindWorkout(v); if(view==='food') bindFood(v); if(view==='trd') bindTrd(v); if(view==='ziele') bindZiele(v); icPop(v); tipBind(v); zlWidgetSync();
   if (active){ const el=document.getElementById(active); if(el && el.focus) el.focus(); }
 }
 function saveView(){ try{ localStorage.setItem('cockpit.view',view); }catch(e){} }
