@@ -863,6 +863,7 @@ async function initDb(){
    Das iPhone-Widget schreibt jede Eingabe als Zeile Zeit | Datum | Bereich | Feld | Wert; das Blatt „Letzte“ liefert die letzten 14 Tage.
    Je Tag merkt sich days/<d>.widget, welche Zeile (Zeit) pro Feld schon übernommen ist: Änderungen hier im Cockpit überschreibt das Widget erst mit einer neueren Eingabe. */
 const WG_SHEET='15pQjfoquUR5L2DEWqQmhqDSCeCuYFw9TbC3bQn3daBU';
+const WG_FRIEND='Freund', WG_KRAFT='Zeit mit Menschen';   // Platzhalter, wenn die Eingabe aus dem Widget kommt
 let wgState='aus', wgLast=0;
 function wgRows(r){
   let p=r&&r.payload; if(typeof p==='string'){ try{ p=JSON.parse(p); }catch(e){ p=null; } }
@@ -888,6 +889,10 @@ function wgApply(rows){
         if(t==='quick'){ x.reps=Object.assign({},x.reps); x.reps.push=(x.reps.push||0)+CO_QUICK.reps.push; x.reps.squat=(x.reps.squat||0)+CO_QUICK.reps.squat; } } }
     else if(b==='tag'&&['protein','snack','arrive'].includes(f)){ x.habits=Object.assign({},x.habits); x.habits[f]=!del&&n===1; }
     else if(b==='tag'&&f==='nosweets') x.nosweets=del?null:n===1;
+    /* Freund und Kraftquelle: das Widget kennt nur ja/nein. Ein Text aus dem Cockpit bleibt stehen; zurückgenommen wird nur, was vom Widget kam. */
+    else if(b==='tag'&&f==='friend'){ if(n===1&&!del) x.friend=x.friend||WG_FRIEND; else if(x.friend===WG_FRIEND) delete x.friend; }
+    else if(b==='tag'&&f==='kraft'){ if(n===1&&!del) x.kraft=x.kraft||WG_KRAFT; else if(x.kraft===WG_KRAFT) delete x.kraft; }
+    else if(b==='tag'&&f==='weight'){ if(del){ if(x.weightWg!=null&&x.weight===x.weightWg) delete x.weight; delete x.weightWg; } else if(n>=40&&n<=250) x.weight=x.weightWg=Math.round(n*10)/10; else return; }
     else return;
     x.updatedAt=new Date().toISOString(); store.days[d]=x; changed.add(d);
   });
@@ -3615,6 +3620,7 @@ function zlWidgetSum(){
   const t=TD(), mon=tcMonday(t), r=g27Week(mon), w=zlWeight(), Z=store.ziele, q=zlQuarter(), dots=a=>a.map(v=>v==='on'?1:0);
   return {week:mon, word:Z.word||'Machen',
     train:{n:r.train.n, goal:r.train.goal, dots:dots(r.train.dots)}, friend:{n:r.friend.n, goal:1, dots:dots(r.friend.dots)},
+    kraft:{n:r.kraft.n, goal:1, dots:dots(r.kraft.dots)}, greenKraft:zlGreen('kraft'), preKraft:zlGreen('kraft',G27.start),
     kg:w.date?Math.round(w.cur*10)/10:null, kgDate:w.date||null, kgLost:Math.round(w.lost*10)/10, kgPlan:Math.round(w.path*10)/10,
     greenTrain:zlGreen('training'), greenFriend:zlGreen('freunde'), preTrain:zlGreen('training',G27.start), preFriend:zlGreen('freunde',G27.start),
     step:ZL_STEPS[(Z.stepIdx||0)%ZL_STEPS.length], stepDone:(Z.stepsDone||[]).includes(t)};
