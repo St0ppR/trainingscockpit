@@ -482,8 +482,8 @@ const tests = {
         [y + ' 20:10', y, 'tag', 'nosweets', '1'], [y + ' 20:12', y, 'pm', 'stress', '8'], [y + ' 20:15', y, 'tag', 'friend', '1'], [y + ' 20:15', y, 'tag', 'kraft', '1'], [d + ' 06:05', d, 'tag', 'weight', '123,4'], ['x', 'kaputt', 'am', 'sleep', '1']];
       const snap = { docs: [], exists: false, data: () => null }, noop = () => () => {};
       const db = { collection: () => ({ onSnapshot: (f) => { f(snap); return () => {}; } }), doc: () => ({ onSnapshot: (f) => { f(snap); return () => {}; }, set: async () => {} }) };
-      window.__mcpCalls = [];
-      const mcp = { callTool: async (server, tool, input) => { window.__mcpCalls.push([server, tool, input.range]); return { payload: { range: 'Letzte!A1:E800', values: rows } }; } };
+      window.__mcpCalls = []; window.__writes = [];
+      const mcp = { callTool: async (server, tool, input) => { window.__mcpCalls.push([server, tool, input.range]); if (tool === 'update_values') { window.__writes.push(input); return { payload: {} }; } return { payload: { range: 'Letzte!A1:E800', values: rows } }; } };
       window.claude = { use: async n => (n === 'db' ? db : n === 'mcp' ? mcp : null) };
       window.__days = [d, y];
     };
@@ -506,6 +506,18 @@ const tests = {
     // eine Änderung im Cockpit bleibt, solange keine neuere Widget-Zeile kommt
     await page.evaluate(() => { const d = window.__days[0]; store.days[d].am.sleep = 6; wgApply([[d + ' 06:10', d, 'am', 'sleep', '3']]); });
     assert.strictEqual(await page.evaluate(() => store.days[window.__days[0]].am.sleep), 6);
+    // Widget „Heute“: der Tagesstand geht als eine Zeile ins Blatt „Cockpit“, ohne Änderung kein zweites Mal
+    await page.waitForFunction(() => window.__mcpCalls.some(c => c[1] === 'update_values'), null, { timeout: 8000 });
+    const w = await page.evaluate(() => ({ last: window.__writes[window.__writes.length - 1], n: window.__writes.length, day: TD() }));
+    assert.strictEqual(w.last.range, 'Cockpit!A1:B1'); assert.ok(Date.parse(w.last.values[0][0]));
+    const snap = JSON.parse(w.last.values[0][1]);
+    assert.strictEqual(snap.day, w.day); assert.strictEqual(snap.f.length, 3); assert.strictEqual(snap.m.length, 7); assert.ok(snap.steps.length >= 7);
+    for (const x of snap.steps) { assert.ok(x.t && x.t.length <= 24 && x.at.length <= 12 && !/undefined|\{n\}/.test(x.t + x.at), JSON.stringify(x)); assert.ok([0, 1, 2].includes(x.p)); }
+    for (const k of ['ciam', 'training', 'protein', 'cipm']) assert.ok(snap.steps.some(x => x.k === k), k);
+    assert.strictEqual(snap.steps.find(x => x.k === 'ciam').d, 1);
+    await page.evaluate(() => { wgPush(); wgPush(); }); await page.waitForTimeout(2800);
+    const n = await page.evaluate(() => { const v = window.__writes.map(x => x.values[0][1]); return v.length - new Set(v).size; });
+    assert.strictEqual(n, 0, 'derselbe Stand wird nicht doppelt geschrieben');
     assert.ok(!/undefined|NaN/.test(await page.locator('#view').innerText()));
     assert.deepStrictEqual(errors, []);
   },
