@@ -479,7 +479,7 @@ const tests = {
       const day = new Date(); day.setHours(12); const d = day.toISOString().slice(0, 10), y = new Date(day - 864e5).toISOString().slice(0, 10);
       const rows = [[d + ' 06:10', d, 'am', 'sleep', '3'], [d + ' 06:10', d, 'am', 'energy', '8'], [d + ' 06:10', d, 'am', 'mood', '5'], [d + ' 06:10', d, 'am', 'min', '20'],
         [d + ' 06:40', d, 'tag', 'training', '9'], [d + ' 07:00', d, 'tag', 'protein', '1'], [d + ' 07:05', d, 'tag', 'protein', '-'],
-        [y + ' 20:10', y, 'tag', 'nosweets', '1'], [y + ' 20:12', y, 'pm', 'stress', '8'], ['x', 'kaputt', 'am', 'sleep', '1']];
+        [y + ' 20:10', y, 'tag', 'nosweets', '1'], [y + ' 20:12', y, 'pm', 'stress', '8'], [y + ' 20:15', y, 'tag', 'friend', '1'], [y + ' 20:15', y, 'tag', 'kraft', '1'], [d + ' 06:05', d, 'tag', 'weight', '123,4'], ['x', 'kaputt', 'am', 'sleep', '1']];
       const snap = { docs: [], exists: false, data: () => null }, noop = () => () => {};
       const db = { collection: () => ({ onSnapshot: (f) => { f(snap); return () => {}; } }), doc: () => ({ onSnapshot: (f) => { f(snap); return () => {}; }, set: async () => {} }) };
       window.__mcpCalls = [];
@@ -497,6 +497,12 @@ const tests = {
     assert.ok(r.t.training && r.t.training.tier && r.t.training.rpe === 9 && r.t.training.src === 'widget');
     assert.strictEqual(r.t.habits.move, true); assert.strictEqual(r.t.habits.protein, false, '„-“ nimmt zurück');
     assert.strictEqual(r.y.nosweets, true); assert.strictEqual(r.y.pm.stress, 8);
+    assert.strictEqual(r.y.friend, 'Freund'); assert.strictEqual(r.y.kraft, 'Zeit mit Menschen'); assert.strictEqual(r.t.weight, 123.4);
+    const undo = await page.evaluate(() => { const [d, y] = window.__days; store.days[y].friend = 'Test';
+      wgApply([[y + ' 20:20', y, 'tag', 'friend', '-'], [y + ' 20:20', y, 'tag', 'kraft', '-'], [d + ' 06:20', d, 'tag', 'weight', '-']]);
+      return { f: store.days[y].friend, k: store.days[y].kraft, w: store.days[d].weight, sum: zlWidgetSum().kraft }; });
+    assert.strictEqual(undo.f, 'Test', 'ein Name aus dem Cockpit bleibt'); assert.strictEqual(undo.k, undefined); assert.strictEqual(undo.w, undefined);
+    assert.strictEqual(undo.sum.dots.length, 7);
     // eine Änderung im Cockpit bleibt, solange keine neuere Widget-Zeile kommt
     await page.evaluate(() => { const d = window.__days[0]; store.days[d].am.sleep = 6; wgApply([[d + ' 06:10', d, 'am', 'sleep', '3']]); });
     assert.strictEqual(await page.evaluate(() => store.days[window.__days[0]].am.sleep), 6);
