@@ -1456,8 +1456,10 @@ function tcHabitCard(){
 /* ---------- Ziele 2027 (My 2027 PRD, Abschnitte 5, 7 und 11) ---------- */
 /* Wochenzahlen gegen die Ziele und das Gewicht gegen den Monatspfad 128 kg (15.11.2026) bis 105 kg (31.12.2027).
    Training und Schlaf kommen aus Garmin bzw. dem Cockpit. Eingaben: days/<Datum>.weight (kg), .nosweets (true = ohne Süßes,
-   false = Süßes gegessen), .friend (Name), Dehnen = habits.ankle. Was nicht eingetragen ist, zählt nicht. */
-const G27={start:'2026-11-16',bed:'22:30',goals:{bed:4,sweets:5,stretch:6,friend:1},
+   false = Süßes gegessen), .friend (Name), .kraft (Text: was mit Menschen Kraft gegeben hat), Dehnen = habits.ankle.
+   Ein Treffen mit einem Freund zählt auf Antippen auch als Kraftquelle. Was nicht eingetragen ist, zählt nicht. */
+const G27={start:'2026-11-16',bed:'22:30',kraft:'2026-12-28',goals:{bed:4,sweets:5,stretch:6,friend:1,kraft:1},   // kraft: erste Woche, in der Kraftquellen erfasst werden
+ 
   path:[['2026-11-15',128],['2026-12-31',126],['2027-01-31',124.5],['2027-02-28',123],['2027-03-31',121],['2027-04-30',119],['2027-05-31',117],['2027-06-30',115],['2027-07-31',113],['2027-08-31',111],['2027-09-30',109.5],['2027-10-31',108],['2027-11-30',106.5],['2027-12-31',105]]};
 const g27TrainGoal=w=>w<'2027-01-01'?3:5;   // Vorlauf bis Jahresende 3, ab Januar 5 pro Woche
 function g27Path(d){ const P=G27.path; if(d<=P[0][0]) return P[0][1];
@@ -1483,10 +1485,17 @@ function g27Week(w){
     sweets:{dots:ds.map(d=>!past(d)?'fut':X(d).nosweets===true?'on':X(d).nosweets===false?'no':''),goal:G27.goals.sweets},
     stretch:{dots:ds.map(d=>!past(d)?'fut':(X(d).habits||{}).ankle?'on':''),goal:G27.goals.stretch},
     friend:{dots:ds.map(d=>!past(d)?'fut':X(d).friend?'on':''),goal:G27.goals.friend,who:ds.filter(d=>X(d).friend).map(d=>X(d).friend+' ('+WD[dt(d).getDay()]+')')},
+    kraft:{dots:ds.map(d=>!past(d)?'fut':X(d).kraft?'on':''),goal:G27.goals.kraft,who:ds.filter(d=>X(d).kraft).map(d=>X(d).kraft+' ('+WD[dt(d).getDay()]+')')},
     weight:wt?{kg:wt.y,date:wt.x,path:g27Path(wt.x)}:null};
-  ['train','bed','sweets','stretch','friend'].forEach(k=>{ r[k].n=r[k].dots.filter(v=>v==='on').length; r[k].ok=r[k].n>=r[k].goal; });
+  ['train','bed','sweets','stretch','friend','kraft'].forEach(k=>{ r[k].n=r[k].dots.filter(v=>v==='on').length; r[k].ok=r[k].n>=r[k].goal; });
   r.hit=['train','bed','sweets','stretch','friend'].filter(k=>r[k].ok).length;
   return r;
+}
+/* Zwei Wochen ohne Kraftquelle (sonntags zählt die laufende Woche mit): dann plant das Sonntagsreview zuerst die nächste */
+function g27KraftGap(){
+  const mon=tcMonday(TD()), has=w=>g27Week(w).kraft.n>0; if(has(mon)) return false;
+  const last=dt(TD()).getDay()===0?mon:addDays(mon,-7), prev=addDays(last,-7);
+  return prev>=G27.kraft&&!has(last)&&!has(prev);
 }
 const g27Weeks=()=>{ const out=[]; for(let w=G27.start, c=tcMonday(TD()); w<=c; w=addDays(w,7)) out.push(w); return out; };
 function g27Chart(){
@@ -1506,19 +1515,22 @@ function g27Card(full){
   const today=TD(), ref=today<G27.start?G27.start:today, r=g27Week(tcMonday(ref)), x=tcDay(), wk=r.weight;
   const row=(k,lab,sub)=>`<div class="g27r"><div><b>${lab}</b><small>${sub}</small></div><div class="g27d">${r[k].dots.map((v,i)=>`<i class="${v}" title="${dshort(r.ds[i])}"></i>`).join('')}</div><div class="g27v ${r[k].ok?'ok':''}">${r[k].n}<small>/${r[k].goal}</small></div></div>`;
   const wrow=`<div class="g27r"><div><b>Gewicht</b><small>${wk?`${dshort(wk.date)} · Pfad ${nf(wk.path,1)} kg`:`Sonntag morgens wiegen · Pfad heute ${nf(g27Path(today),1)} kg`}</small></div><div></div><div class="g27v ${wk&&wk.kg<=wk.path?'ok':''}">${wk?nf(wk.kg,1):'–'}${wk?'<small> kg</small>':''}</div></div>`;
-  const fr=x.friend, wv=tcUi.g27w??(x.weight!=null?String(x.weight).replace('.',','):''), fv=tcUi.g27f??'';
+  const fr=x.friend, wv=tcUi.g27w??(x.weight!=null?String(x.weight).replace('.',','):''), fv=tcUi.g27f??'', kr=x.kraft, kv=tcUi.g27k??'';
   const inputs=`<div class="g27in"><div class="flab">Heute eintragen</div>
     <div class="toggles"><button type="button" class="tg" data-tc="g27" data-a="sweet" data-v="1" aria-pressed="${x.nosweets===true}">Abend ohne Süßes</button><button type="button" class="tg" data-tc="g27" data-a="sweet" data-v="0" aria-pressed="${x.nosweets===false}">Süßes gegessen</button><button type="button" class="tg" data-tc="hb" data-k="ankle" aria-pressed="${!!(x.habits||{}).ankle}">5 min Dehnen &amp; Sprunggelenk</button></div>
     ${fr?`<div class="row"><span>Freund getroffen: <b>${esc(fr)}</b></span><button type="button" class="btn ghost tc-mini" data-tc="g27" data-a="friendX">Entfernen</button></div>`
       :`<div class="row"><input type="text" id="g27f" data-g27="f" placeholder="Freund heute getroffen? Name" value="${esc(fv)}" aria-label="Freund heute getroffen"><button type="button" class="btn" data-tc="g27" data-a="friend">Speichern</button></div>`}
+    ${kr?`<div class="row"><span>Kraftquelle: <b>${esc(kr)}</b></span><button type="button" class="btn ghost tc-mini" data-tc="g27" data-a="kraftX">Entfernen</button></div>`
+      :`${fr?`<button type="button" class="tg" data-tc="g27" data-a="kraftF" aria-pressed="false">Danach mehr Energie als vorher? Zählt auch als Kraftquelle</button>`:''}<div class="row"><input type="text" id="g27k" data-g27="k" placeholder="Kraftquelle heute" value="${esc(kv)}" aria-label="Kraftquelle heute"><button type="button" class="btn" data-tc="g27" data-a="kraft">Speichern</button></div>`}
     <div class="row"><input type="text" inputmode="decimal" id="g27w" data-g27="w" placeholder="Gewicht heute in kg" value="${esc(wv)}" aria-label="Gewicht heute in kg"><button type="button" class="btn" data-tc="g27" data-a="weight">Speichern</button></div>
     <p class="tiny muted">Training und Bettzeit kommen von der Uhr. Ohne Uhr zählt das Häkchen „Im Bett bis 22:30“ vom Vorabend. Was nicht eingetragen ist, zählt nicht.</p></div>`;
   let hist='';
   if(full){ const all=g27Weeks().map(g27Week), done=all.filter(z=>z.ds[6]<today), hitN=done.filter(z=>z.hit===5).length, c=(o,s='')=>`<td class="${o.ok?'ok':''}">${o.n}${s}</td>`;
-    hist=all.length?`<details style="margin-top:12px" ${tcUi.g27h?'open':''}><summary data-tc="g27" data-a="hist">Bisherige Wochen · ${hitN} von ${done.length} abgeschlossenen Wochen erreicht (Jahresziel: 40 von 52)</summary><div class="tw"><table class="g27tab"><thead><tr><th>Woche</th><th>Gewicht</th><th>Pfad</th><th>Train.</th><th>Bett</th><th>o. Süßes</th><th>Dehnen</th><th>Freund</th></tr></thead><tbody>
-      ${all.slice().reverse().slice(0,12).map(z=>`<tr><td>${dmini(z.w)}</td><td class="${z.weight&&z.weight.kg<=z.weight.path?'ok':''}">${z.weight?nf(z.weight.kg,1):'–'}</td><td>${nf(g27Path(z.weight?z.weight.date:z.ds[6]),1)}</td>${c(z.train)}${c(z.bed)}${c(z.sweets)}${c(z.stretch)}${c(z.friend)}</tr>`).join('')}</tbody></table></div></details>`:''; }
-  return `<section class="card s12" id="g27"><h2>Ziele 2027 <span class="chip">Woche ab ${dshort(r.ds[0])} · ${r.hit} von 5 erreicht</span></h2>
-    <div class="g27rows">${wrow}
+    hist=all.length?`<details style="margin-top:12px" ${tcUi.g27h?'open':''}><summary data-tc="g27" data-a="hist">Bisherige Wochen · ${hitN} von ${done.length} abgeschlossenen Wochen erreicht (Jahresziel: 40 von 52)</summary><div class="tw"><table class="g27tab"><thead><tr><th>Woche</th><th>Gewicht</th><th>Pfad</th><th>Train.</th><th>Bett</th><th>o. Süßes</th><th>Dehnen</th><th>Freund</th><th>Kraft</th></tr></thead><tbody>
+      ${all.slice().reverse().slice(0,12).map(z=>`<tr><td>${dmini(z.w)}</td><td class="${z.weight&&z.weight.kg<=z.weight.path?'ok':''}">${z.weight?nf(z.weight.kg,1):'–'}</td><td>${nf(g27Path(z.weight?z.weight.date:z.ds[6]),1)}</td>${c(z.train)}${c(z.bed)}${c(z.sweets)}${c(z.stretch)}${c(z.friend)}${c(z.kraft)}</tr>`).join('')}</tbody></table></div></details>`:''; }
+  return `<section class="card s12" id="g27"><h2>Ziele 2027 <span class="chip">Woche ab ${dshort(r.ds[0])} · ${r.hit} von 5 Wochenzahlen</span></h2>
+    <div class="g27rows">${row('kraft','Kraftquelle',r.kraft.who.length?esc(r.kraft.who.join(', ')):'etwas mit Menschen, danach mehr Energie')}
+    ${wrow}
     ${row('train','Morgentraining',`ab 10 min vor 12 Uhr${g27TrainGoal(r.w)<5?' · bis Jahresende 3, ab Januar 5':''}`)}
     ${row('bed','Bett bis '+G27.bed,'Nächte vor Mo–Fr, laut Uhr')}
     ${row('sweets','Abende ohne Süßes','Ziel 5 von 7')}
@@ -1531,6 +1543,9 @@ function g27Act(a,v){
   if(a==='sweet'){ tcPatch(x=>{ const on=v==='1'; x.nosweets=x.nosweets===on?null:on; }); }
   else if(a==='friend'){ const n=(tcUi.g27f||'').trim(); if(!n) return; tcUi.g27f=null; tcPatch(x=>{ x.friend=n.slice(0,60); }); }
   else if(a==='friendX'){ tcPatch(x=>{ delete x.friend; }); }
+  else if(a==='kraft'){ const n=(tcUi.g27k||'').trim(); if(!n) return; tcUi.g27k=null; tcPatch(x=>{ x.kraft=n.slice(0,80); }); }
+  else if(a==='kraftF'){ tcUi.g27k=null; tcPatch(x=>{ if(x.friend) x.kraft='Treffen mit '+x.friend; }); }
+  else if(a==='kraftX'){ tcPatch(x=>{ delete x.kraft; }); }
   else if(a==='weight'){ const kg=parseFloat(String(tcUi.g27w||'').replace(',','.')); if(!(kg>=40&&kg<=250)) return; tcUi.g27w=null; tcPatch(x=>{ x.weight=Math.round(kg*10)/10; }); }
   else if(a==='hist'){ tcUi.g27h=!tcUi.g27h; }
 }
@@ -3440,23 +3455,23 @@ function icPop(v){
 }
 
 /* ================= ZIELE 2027: eigener Bereich, warm und rund (früher eigenes Ziele-Dashboard) ================= */
-/* Daten: Doc ziele/main {word, identity, amp:{bereich:{Montag:'g'|'y'|'r'}}, cur:{bereich:Zahl}, ratings:{YYYY-MM:{bereich:1–10}}, stepIdx, stepsDone:[Datum]}.
-   Training, Freunde und Schlaf kommen automatisch aus Uhr und Cockpit (g27Week), Gewicht aus tcWeights. Antippen eines Wochenkästchens überschreibt. */
+/* Daten: Doc ziele/main {word, leitsatz, amp:{bereich:{Montag:'g'|'y'|'r'}}, cur:{bereich:Zahl}, ratings:{YYYY-MM:{bereich:1–10}}, stepIdx, stepsDone:[Datum]}.
+   Training, Freunde, Kraftquelle und Schlaf kommen automatisch aus Uhr und Cockpit (g27Week), Gewicht aus tcWeights. Antippen eines Wochenkästchens überschreibt. */
 const ZL_AREAS=[
+  {id:'kraft',ic:'sun',core:1,name:'Kraftquelle',c:'#EC6A9C',type:'weeks',auto:1,target:40,unit:'Wochen mit Kraftquelle',text:'Einmal pro Woche tue ich etwas mit Menschen, nach dem ich mehr Energie habe als vorher.',q:['Spieleabend bei uns bis 31.01.','Spieleabend bis 31.01., dann 1 fester Abend pro Monat','1 fester Abend pro Monat','1 fester Abend pro Monat','1 fester Abend pro Monat']},
   {id:'gewicht',ic:'scale',core:1,name:'Gewicht',c:'#FF7F45',type:'weight',text:'Am 31.12.2027 wiege ich 105 kg.',unit:'kg'},
   {id:'training',ic:'kb',core:1,name:'Morgentraining',c:'#4F7DF3',type:'weeks',auto:1,target:40,unit:'Wochen mit 5 Trainings',text:'Ich trainiere an fünf Morgen pro Woche.',q:['3 pro Woche (Vorlauf)','5 pro Woche','5 pro Woche','5 pro Woche','5 pro Woche']},
   {id:'freunde',ic:'friends',core:1,name:'Freunde',c:'#F2A81D',type:'weeks',auto:1,target:46,unit:'Wochen mit Treffen',text:'Ich treffe jede Woche mindestens einen Freund.',q:['1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche']},
-  {id:'schlaf',ic:'moon',name:'Schlaf',c:'#7E6CE6',type:'weeks',auto:1,target:40,unit:'Wochen im Ziel',text:'In 4 von 5 Nächten vor Arbeitstagen bin ich bis 22:30 Uhr eingeschlafen.',q:['Start im Januar','3 von 5 bis 22:45','3 von 5 bis 22:45','4 von 5 bis 22:30','4 von 5 bis 22:30']},
-  {id:'instagram',ic:'phone',name:'Instagram',c:'#EC6A9C',type:'weeks',target:40,unit:'Wochen im Limit',text:'Höchstens 30 Minuten Instagram pro Tag, ab 21 Uhr gar nicht.',q:['Limit 60 Minuten','Limit 60 Minuten','Limit 45 Minuten','Limit 30 Minuten','Limit 30 Minuten']},
+  {id:'schlaf',ic:'moon',name:'Schlaf',c:'#7E6CE6',type:'weeks',auto:1,target:40,unit:'Wochen im Ziel',text:'In 4 von 5 Nächten vor Arbeitstagen bin ich bis 22:30 Uhr eingeschlafen.',rule:'Ab 21 Uhr kein Instagram.',q:['Start im Januar','3 von 5 bis 22:45','3 von 5 bis 22:45','4 von 5 bis 22:30','4 von 5 bis 22:30']},
   {id:'familie',ic:'bowl',name:'Familie',c:'#22A87A',type:'weeks',target:40,unit:'Wochen im Ziel',text:'An 4 von 5 gemeinsamen Abendessen ist die Stimmung entspannt.',q:['Start im Januar','Ankommens-Ritual steht','3 von 5 entspannt','3 von 5 entspannt','4 von 5 entspannt']},
   {id:'partner',ic:'heart',name:'Partnerschaft',c:'#E8574F',type:'count',target:6,start:0,unit:'Paartage',text:'Sechs Tage nur zu zweit mit Janina, alle zwei Monate einer.',q:['Bis 31.01. alle 6 Termine im Kalender','1 Paartag','3 Paartage','4 Paartage','6 Paartage']},
   {id:'arbeit',ic:'work',name:'Arbeit',c:'#1E9BB0',type:'value',target:10,start:3,unit:'Anrufe pro Tag',text:'Sarina schafft im aktiven Innendienst 10 qualitative Anrufe pro Tag.',q:['Startgespräch am 11.12.','Jan 5 · Feb 7 · Mär 10','10 halten','10 halten','10 halten']},
   {id:'geld',ic:'coin',name:'Finanzen',c:'#6FA82C',type:'count',target:12,start:0,unit:'Monate im Plus',text:'Jeder Monat endet im Plus, alle Töpfe werden monatlich bespart.',q:['Kassensturz mit Janina bis 31.01.','Budget mit Töpfen bis 31.03.','Jeder Monat im Plus','Jeder Monat im Plus','Jeder Monat im Plus']}];
-const ZL_WHEEL=[['training','Körper'],['freunde','Freunde'],['schlaf','Schlaf'],['instagram','Instagram'],['familie','Familie'],['partner','Partner'],['arbeit','Arbeit'],['geld','Finanzen']];
-const ZL_STEPS=['Einem Freund schreiben, Tag und Uhrzeit ausmachen','Kettlebell und Sportsachen für morgen bereitlegen','Nächsten Paartag in den Kalender eintragen','Kontoauszug öffnen, Monatssaldo notieren','5 Minuten nur mit David, ohne Handy','Eine Sache von der Haushaltsliste anfangen','Janina fragen, was ihr beim Heimkommen hilft','Handy heute Abend um 21 Uhr in die Küche legen'];
+const ZL_WHEEL=[['kraft','Kraft'],['training','Körper'],['freunde','Freunde'],['schlaf','Schlaf'],['familie','Familie'],['partner','Partner'],['arbeit','Arbeit'],['geld','Finanzen']];
+const ZL_STEPS=['Mit Janina einen Termin für den Spieleabend im Januar aussuchen','Einem Freund schreiben, Tag und Uhrzeit ausmachen','Kettlebell und Sportsachen für morgen bereitlegen','Nächsten Paartag in den Kalender eintragen','Kontoauszug öffnen, Monatssaldo notieren','5 Minuten nur mit David, ohne Handy','Eine Sache von der Haushaltsliste anfangen','Janina fragen, was ihr beim Heimkommen hilft','Handy heute Abend um 21 Uhr in die Küche legen'];
 const ZL_Y0='2027-01-04';   // erster Montag 2027
 const zlArea=id=>ZL_AREAS.find(a=>a.id===id);
-const zlDefault=()=>({v:1,word:'Machen',identity:'der Typ Mensch, der weiß, was er will, sich traut, die eigenen Ziele zu verfolgen, und stetig besser wird, ohne sich selbst zu vergessen.',amp:{},cur:{partner:0,arbeit:3,geld:0},ratings:{},stepIdx:0,stepsDone:[]});
+const zlDefault=()=>({v:1,word:'Machen',leitsatz:'Ich bin jemand, der viel getragen hat und nichts mehr beweisen muss. Ich mache, was mir wichtig ist, und lasse mir dabei auch selbst etwas geben.',amp:{},cur:{partner:0,arbeit:3,geld:0},ratings:{},stepIdx:0,stepsDone:[]});
 store.ziele=zlDefault();
 try{ const l=JSON.parse(localStorage.getItem('cockpit.ziele')||'null'); if(l) store.ziele=Object.assign(zlDefault(),l); }catch(e){}
 let zlDirty=false, zlT=null, zlTimer={end:null,iv:null}, zlUi={};
@@ -3475,6 +3490,7 @@ function zlAuto(id,mon){
   const r=g27Week(mon), over=addDays(mon,6)<TD(); let n,goal;
   if(id==='training'){ n=r.train.n; goal=r.train.goal; }
   else if(id==='freunde'){ n=r.friend.n; goal=1; }
+  else if(id==='kraft'){ if(mon<G27.kraft&&!r.kraft.n) return ''; return r.kraft.n?'g':over?'r':'now'; }
   else if(id==='schlaf'){ if(!r.bed.dots.some(v=>v==='on'||v==='no')) return over?'':'now'; n=r.bed.n; goal=mon<'2027-07-01'?3:4; }
   else return mon>TD()?'fut':over?'':'now';
   if(n>=goal) return 'g'; if(!over) return 'now'; return n>=goal-1?'y':'r';
@@ -3541,26 +3557,26 @@ function renderZiele(){
     <path d="M42 150A118 118 0 0 1 ${sx.toFixed(1)} ${sy.toFixed(1)}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" ${before?'stroke-opacity="0"':''}/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="17" fill="#FFD36B"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="27" fill="#FFD36B" fill-opacity=".3"/></svg>`;
   const hero=`<section class="zl-hero s12"><i class="zl-blob b1"></i><i class="zl-blob b2"></i>
     <div class="zl-kick">Mein Wort für 2027</div><h1 class="zl-word">${esc(Z.word||'Machen')}.</h1>
-    <p class="zl-id">Ich bin ${esc(Z.identity||'')}</p>${sun}
+    <p class="zl-id">${esc(Z.leitsatz||'')}</p>${sun}
     <div class="zl-yr">${before?`Noch ${toGo} Tag${toGo===1?'':'e'} bis 2027 · der Vorlauf läuft schon`:`${nf(yp*100)} % des Jahres · Quartal ${q}`}</div></section>`;
   // Worauf du stolz sein kannst (seit Start am 16.11.)
   const ds=[]; for(let d=G27.start; d<=t; d=addDays(d,1)) ds.push(d);
   const trained=ds.filter(g27Train).length, friends=ds.filter(d=>(store.days[d]||{}).friend).length, w=zlWeight();
-  const greenW=['training','freunde','schlaf','instagram','familie'].reduce((s,id)=>s+zlGreen(id,G27.start),0);
+  const greenW=['kraft','training','freunde','schlaf','familie'].reduce((s,id)=>s+zlGreen(id,G27.start),0);
   const proud=`<section class="zl-card s12 zl-proud"><h2>Darauf kannst du stolz sein</h2><p class="zl-sub">Alles seit dem Start am 16. November.</p>
     <div class="zl-stats">${[[trained,'Morgen-<br>trainings','#4F7DF3'],[friends,'Treffen mit<br>Freunden','#F2A81D'],[greenW,'grüne<br>Wochen','#22A87A'],[w.date?nf(w.lost,1):'–','kg<br>leichter','#FF7F45']].map(([v,l,c])=>`<div class="zl-stat" style="--a:${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div></section>`;
   // Kernziele
   const core=ZL_AREAS.filter(a=>a.core).map(a=>{ const P=zlProgress(a);
     let extra='';
     if(a.type==='weight') extra=`<div class="zl-wline"><span>Plan heute <b>${nf(w.path,1)} kg</b></span><span>${w.date?`gewogen ${dshort(w.date)}`:'noch kein Gewicht eingetragen'}</span></div>${zlWeightChart(w)}`;
-    else { const r=g27Week(tcMonday(t)), k=a.id==='training'?'train':'friend';
-      extra=`<div class="zl-thisw"><span>Diese Woche</span><div class="zl-dots">${r[k].dots.map((v,i)=>`<i class="${v}" title="${WD[dt(r.ds[i]).getDay()]}">${WD[dt(r.ds[i]).getDay()][0]}</i>`).join('')}</div><b>${r[k].n}/${r[k].goal}</b></div>${zlWeeksRow(a)}`; }
+    else { const r=g27Week(tcMonday(t)), k={training:'train',freunde:'friend',kraft:'kraft'}[a.id];
+      extra=`<div class="zl-thisw"><span>Diese Woche</span><div class="zl-dots">${r[k].dots.map((v,i)=>`<i class="${v}" title="${WD[dt(r.ds[i]).getDay()]}">${WD[dt(r.ds[i]).getDay()][0]}</i>`).join('')}</div><b>${r[k].n}/${r[k].goal}</b></div>${zlWeeksRow(a)}${a.id==='kraft'?`<div class="zl-hint">${g27KraftGap()?'<b>Zwei Wochen ohne Kraftquelle. Im Sonntagsreview planen wir zuerst die nächste.</b>':'Ein Treffen mit einem Freund darf hier mitzählen.'}</div>`:''}`; }
     return `<section class="zl-card zl-core" style="--a:${a.c}"><div class="zl-ch">${zlBlobIc(a.ic,a.c)}<div><div class="zl-tag">${esc(a.name)}</div><h3>${esc(a.text)}</h3></div></div>
       <div class="zl-cb">${zlRing(P.p,a.c,128,`<b>${P.big}</b><small>${P.sub}</small>`)}<div class="zl-cm"><div class="zl-lab">${esc(P.lab)}</div>${a.q?`<div class="zl-qz"><span>${q?'Quartal '+q:'Jetzt'}</span>${esc(a.q[q])}</div>`:''}</div></div>${extra}</section>`; }).join('');
   // Lebensbereiche
   const areas=ZL_AREAS.filter(a=>!a.core).map(a=>{ const P=zlProgress(a), cnt=a.type!=='weeks';
     return `<section class="zl-card zl-area" style="--a:${a.c}">${zlBlobIc(a.ic,a.c)}<div class="zl-ah">${zlRing(P.p,a.c,76,`<b>${P.big}</b><small>${P.sub}</small>`)}<div><div class="zl-tag">${esc(a.name)}</div><h3>${esc(a.text)}</h3></div></div>
-      <div class="zl-qz"><span>${q?'Quartal '+q:'Jetzt'}</span>${esc(a.q[q])}</div>
+      <div class="zl-qz"><span>${q?'Quartal '+q:'Jetzt'}</span>${esc(a.q[q])}</div>${a.rule?`<div class="zl-hint"><b>Regel:</b> ${esc(a.rule)}</div>`:''}
       ${cnt?`<div class="zl-cnt"><button type="button" data-zl="cur" data-a="${a.id}" data-v="-1" aria-label="${esc(a.unit)} weniger">−</button><span><b>${P.big}</b> ${esc(a.unit)}</span><button type="button" data-zl="cur" data-a="${a.id}" data-v="1" aria-label="${esc(a.unit)} mehr">+</button></div>`
         :`${zlWeeksRow(a)}<div class="zl-hint">${a.auto?'Kommt von der Uhr. ':''}Woche antippen: grün, gelb, rot.</div>`}</section>`; }).join('');
   // 5-Minuten-Schritt
@@ -3576,7 +3592,7 @@ function renderZiele(){
   const save=dbState==='an'?(zlDirty?'wird gespeichert …':''):dbState==='lade'?'':'nur in diesem Browser gespeichert';
   const anim=!zlUi.seen; if(anim) setTimeout(()=>{ zlUi.seen=true; },1400);
   return `<div class="grid zl ${anim?'anim':''}">${hero}${proud}
-    <div class="s12 zl-sec"><h2>Deine drei Kernziele</h2></div><div class="s12 zl-areas zl-cores">${core}</div>
+    <div class="s12 zl-sec"><h2>Deine vier Kernziele</h2></div><div class="s12 zl-areas zl-cores">${core}</div>
     <div class="s12 zl-sec"><h2>Deine Lebensbereiche</h2><p>Je ein Ziel für 2027. Ein Quartal ist grün ab 9 von 13 grünen Wochen.</p></div><div class="s12 zl-areas">${areas}</div>
     ${step}${wheel}<p class="s12 zl-foot">${save}</p></div>`;
 }
