@@ -405,8 +405,11 @@ const tests = {
     assert.ok(await noHScroll(page));
     assert.deepStrictEqual(errors, []); await page.close();
     // tagsüber: Vorschläge in Uhrzeit-Reihenfolge, „jetzt dran“ passt zur Uhrzeit, Abhaken speichert
+    // Tagestyp Büro fest vorgeben: am Wochenende beginnt der Tagesplan erst um 11 Uhr, der Test hinge sonst vom Wochentag ab
+    const buero = () => { const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      if (!localStorage.getItem('cockpit.days')) localStorage.setItem('cockpit.days', JSON.stringify({ [k]: { date: k, daytype: 'buero' } })); };
     for (const h of [10, 13.5]) {
-      ({ page, errors } = await open(b, 'cockpit', DATA, 390, at(h), null, { ci: null }));
+      ({ page, errors } = await open(b, 'cockpit', DATA, 390, at(h), buero, { ci: null }));
       await page.waitForSelector('#coPlan');
       assert.match(await page.locator('#coPlan h2').innerText(), /Bei der Arbeit|Tagsüber/i);
       const hs = await page.evaluate(() => { const st = coDay(coState()); return st.day.map(s => s.h); });
