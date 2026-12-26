@@ -434,6 +434,28 @@ const tests = {
     assert.match(await page.locator('#coPlan').innerText(), /Morgen früh/);
     assert.deepStrictEqual(errors, []); await page.close();
   },
+  async 'Ziele 2027: Kraftquelle mit Doppelzählung, Leitsatz, Instagram nur als Schlafregel'(b) {
+    const at = (iso, h) => new Date(`${iso}T${String(h).padStart(2, '0')}:00:00`);
+    const { page, errors } = await open(b, 'cockpit', DATA, 390, at('2027-01-20', 20), () => {
+      // alter gespeicherter Stand mit altem Leitsatz und Instagram-Werten
+      if (!localStorage.getItem('cockpit.ziele')) localStorage.setItem('cockpit.ziele', JSON.stringify({ v: 1, word: 'Machen', identity: 'der Typ Mensch', amp: { instagram: { '2027-01-04': 'g' } }, ratings: { '2027-01': { instagram: 2 } } })); });
+    await page.waitForSelector('#g27');
+    await page.fill('#g27f', 'Michi'); await page.click('#g27 [data-a="friend"]');
+    assert.strictEqual(await page.evaluate(() => g27Week(tcMonday(TD())).kraft.n), 0, 'ein Treffen allein zählt nicht als Kraftquelle');
+    await page.click('#g27 [data-a="kraftF"]');
+    assert.deepStrictEqual(await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('cockpit.days'))[TD()], r = g27Week(tcMonday(TD())); return [x.friend, x.kraft, r.friend.n, r.kraft.n]; }), ['Michi', 'Treffen mit Michi', 1, 1]);
+    await page.click('#bnav button[data-t="ziele"]');
+    const txt = await page.textContent('#view');
+    assert.match(txt, /Deine vier Kernziele/); assert.match(txt, /viel getragen hat/); assert.doesNotMatch(txt, /der Typ Mensch/);
+    assert.match(txt, /Regel: Ab 21 Uhr kein Instagram/); assert.strictEqual(txt.match(/Instagram/g).length, 1, 'Instagram nur noch als Regel');
+    assert.strictEqual(await page.locator('.zl-core').count(), 4);
+    assert.ok(await noHScroll(page), 'horizontaler Bildlauf auf dem Handy');
+    // Zwei-Wochen-Regel: Wochen ab 28.12. zählen, sonntags zählt die laufende Woche mit
+    const gap = async iso => { const o = await open(b, 'cockpit', DATA, 390, at(iso, 20)); await o.page.waitForSelector('#g27'); const g = await o.page.evaluate(() => g27KraftGap()); await o.page.close(); return g; };
+    assert.deepStrictEqual([await gap('2026-12-27'), await gap('2027-01-09'), await gap('2027-01-10'), await gap('2027-01-11')], [false, false, true, true]);
+    assert.strictEqual(await page.evaluate(() => g27KraftGap()), false, 'mit Kraftquelle in dieser Woche kein Hinweis');
+    assert.deepStrictEqual(errors, []);
+  },
   async 'Woche: Wochenbrief, höchstens 3 Erkenntnisse mit Handlung, Ziele 2027'(b) {
     const { page, errors } = await open(b, 'cockpit', DATA);
     await page.click('#bnav button[data-t="uebersicht"]');
