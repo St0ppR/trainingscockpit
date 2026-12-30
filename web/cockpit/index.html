@@ -563,6 +563,13 @@ body.ci-open{overflow:hidden}
 .co-ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
 .co-ask>span{font-weight:600}.co-ask>div{display:flex;gap:6px;flex-wrap:wrap}
 .co-fb{margin:4px 0 0;font-size:14px;color:var(--ink-2)}
+.cb-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 2px}
+.cb-st{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cb-dots{display:flex;gap:3px}
+.cb-dots i{flex:1;height:7px;border-radius:4px;background:var(--line)}
+.cb-dots i.on{background:var(--accent)}
+.cb-dots i.cur:not(.on){background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.cb-l{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .co-breath{margin-top:10px}
 .co-next{margin:10px 0 0;border-top:1px solid var(--line);padding-top:10px}
 .co-nd{display:grid;gap:8px}
@@ -884,8 +891,8 @@ function wgApply(rows){
     else if(b==='tag'&&f==='training'){
       if(del){ if(x.training&&x.training.src==='widget') delete x.training; }
       else if(x.training&&x.training.tier) x.training=Object.assign({},x.training,{rpe:n});
-      else { let t='std', ses='Training'; try{ if(d===TD()){ const st=coState(); t=coTier(st)||'std'; ses=t==='quick'?CO_QUICK.title:tcSession({band:st.lvl==='low'?'red':st.lvl==='good'?'green':'yellow'}).title; } }catch(e){}
-        x.training={tier:t,session:ses,at,rpe:n,src:'widget'}; x.habits=Object.assign({},x.habits,{move:true});
+      else { let t='std', ses='Training', cbn=null; try{ if(d===TD()){ const st=coState(), cb=cbState(); if(cb&&!cb.done){ const S=cbSession(cb.step); cbn=cb.step; t=S.si<2?'min':'std'; ses=S.title; } else { t=coTier(st)||'std'; ses=t==='quick'?CO_QUICK.title:tcSession({band:st.lvl==='low'?'red':st.lvl==='good'?'green':'yellow'}).title; } } }catch(e){}
+        x.training={tier:t,session:ses,at,rpe:n,src:'widget'}; if(cbn) x.training.cb=cbn; x.habits=Object.assign({},x.habits,{move:true});
         if(t==='quick'){ x.reps=Object.assign({},x.reps); x.reps.push=(x.reps.push||0)+CO_QUICK.reps.push; x.reps.squat=(x.reps.squat||0)+CO_QUICK.reps.squat; } } }
     else if(b==='tag'&&['protein','snack','arrive'].includes(f)){ x.habits=Object.assign({},x.habits); x.habits[f]=!del&&n===1; }
     else if(b==='tag'&&f==='nosweets') x.nosweets=del?null:n===1;
@@ -1616,6 +1623,71 @@ function coTier(st){
   if(st.lvl==='low'&&t!=='quick') t='quick';
   return t;
 }
+/* ================= WIEDER REIN: der Weg zurück in 20 Schritten =================
+   Nach langer Pause (≥ 14 Tage ohne Training) übernimmt statt der Tagesstufe ein fester Pfad.
+   Schritte zählen Einheiten, keine Kalendertage: Ein verpasster Tag kostet nichts, es geht dort weiter, wo du warst.
+   4 Etappen à 5 Schritte, von 5 auf 20 Minuten. Feedback: „Zu leicht“ = einen Schritt überspringen, „Zu hart“ = Schritt wiederholen.
+   Pause im Pfad: 4–6 Tage = Schritt wiederholen, ab 7 Tagen zurück zum Anfang der Etappe, ab 21 Tagen von vorn.
+   „Nur 2 Minuten“ hält die Kette, ohne weiterzugehen. Gespeichert in days/<d>.training.cb (Schritt) und .cbMini. */
+const CB_LEN=20, CB_START_GAP=14;
+const CB_MINI={title:'Nur 2 Minuten',min:2,blocks:[{name:'Einmal durch',fmt:'ruhig, ohne Pause · zählt als Bewegungstag, der Schritt bleibt für morgen stehen',items:[
+  ['Knie zur Wand','5 Wdh./Seite','Ferse bleibt am Boden'],['Kniebeugen','10 Wdh.','ohne Gewicht, Knie nach außen'],['Liegestütze an den Dip-Bars','8 Wdh.','Körper gerade wie ein Brett']]}]};
+const CB_STAGES=[
+  {name:'Ankommen',short:'Ankommen',min:5,goal:'Nur hingehen und anfangen. Fünf Minuten, die sich fast zu leicht anfühlen, sind genau richtig: Der Körper gewöhnt sich wieder an die Bewegung, der Kopf an die Routine.',
+   blocks:i=>[{name:`${i<2?2:3} Runden`,fmt:'Übungen direkt nacheinander · 30 s Pause nach jeder Runde · 3 Wiederholungen Reserve',items:[
+     ['Knie zur Wand','8 Wdh./Seite','Sprunggelenk aufwärmen, Ferse bleibt unten'],
+     ['Goblet Squat','8 Wdh.','18 kg · Knie nach außen'],
+     ['Liegestütze an den Dip-Bars','8 Wdh.','erhöht, Körper gerade'],
+     ['KB-Rudern','8 Wdh./Seite','18 kg · Rücken lang']]}]},
+  {name:'Grundmuster',short:'Basis',min:10,goal:'Jetzt kommen die Bewegungen zurück, die du kennst: Beugen, Drücken, Ziehen, Hüfte. Noch ohne Anstrengung bis an die Grenze, 2–3 Wiederholungen bleiben immer übrig.',
+   blocks:i=>[{name:'Aufwärmen · 2 min',fmt:'locker',items:[['Knie zur Wand','8 Wdh./Seite',''],['Katze-Kuh','8 Wdh.','Rücken sanft bewegen']]},
+     {name:`${i<2?3:4} Runden`,fmt:'Übungen direkt nacheinander · 45 s Pause nach jeder Runde · RIR 2–3',items:[
+     ['Goblet Squat',`${i<3?8:10} Wdh.`,i<2?'18 kg':'24 kg'],
+     ['Liegestütze',`${i<3?8:10} Wdh.`,'Boden, notfalls auf Griffen'],
+     ['KB-Kreuzheben','10 Wdh.','24 kg · Hüfte nach hinten, Rücken lang'],
+     ['KB-Rudern','10 Wdh./Seite','18 kg'],
+     ['Wadenheben langsam','12 Wdh.','3 s hoch, 3 s runter']]}]},
+  {name:'Aufbauen',short:'Aufbau',min:15,goal:'Der Swing kommt zurück und der Puls darf hoch. Die Technik bleibt wichtiger als das Tempo, Rücken und Sprunggelenke danken es dir.',
+   blocks:i=>[{name:'Aufwärmen · 3 min',fmt:'locker',items:[['Knie zur Wand','8 Wdh./Seite',''],['Hüftbrücke','10 Wdh.',''],['KB-Kreuzheben','8 Wdh.','18 kg']]},
+     {name:`EMOM ${i<2?8:10} min`,fmt:'jede Minute neu starten · ungerade Minuten Swings, gerade Minuten Liegestütze · Rest der Minute Pause',items:[
+     ['KB Swing',`${i<3?10:12} Wdh.`,i<1?'18 kg':'24 kg'],['Liegestütze',`${i<3?8:10} Wdh.`,'']]},
+     {name:'2 Runden',fmt:'60 s Pause · RIR 2',items:[['Goblet Squat','10 Wdh.','24 kg'],['KB-Rudern','10 Wdh./Seite','24 kg'],['Einbeiniges Kreuzheben','6 Wdh./Seite','ohne Gewicht oder 6 kg, fürs Sprunggelenk']]}]},
+  {name:'Zurück im Rhythmus',short:'Rhythmus',min:20,goal:'Fast wieder dein altes Training, nur kürzer. Nach diesem Abschnitt übernimmt dein Trainer wieder den normalen Plan mit Stufen nach Tagesform.',
+   blocks:i=>[{name:'Aufwärmen · 3 min',fmt:'locker',items:[['Knie zur Wand','8 Wdh./Seite',''],['Halo','5 Wdh./Richtung','6 kg'],['Goblet Squat','5 Wdh.','18 kg, unten kurz halten']]},
+     {name:`${i<2?3:4} Runden`,fmt:'90 s Pause · RIR 2',items:[['Clean & Press','5 Wdh./Seite','24 kg, sonst 18 kg'],['Front Squat','8 Wdh.','24 kg'],['Dips','5 Wdh.','an den Dip-Bars']]},
+     {name:'EMOM 6 min',fmt:'jede Minute 12 Swings · Rest der Minute Pause',items:[['KB Swing','12 Wdh.','24 kg']]},
+     {name:'Zum Schluss · 2 min',fmt:'ruhig',items:[['Wadenheben langsam','12 Wdh.','3 s hoch, 3 s runter'],['Tiefe Hocke halten','30 s','an der Kante festhalten']]}]}];
+const cbStage=step=>CB_STAGES[Math.min(3,Math.floor((step-1)/5))];
+function cbSession(step){ const S=cbStage(step), i=(step-1)%5; return {title:`Schritt ${step} von ${CB_LEN} · ${S.name}`,min:S.min,blocks:S.blocks(i),stage:S,si:Math.floor((step-1)/5)}; }
+/* Wo stehst du? null = kein Wiedereinstieg nötig (normaler Plan) */
+function cbState(){
+  const T=TD(), x=store.days[T]||{}, tr=x.training;
+  const past=Object.keys(store.days).filter(d=>d<T&&store.days[d].training&&store.days[d].training.cb).sort(), last=past.pop();
+  const gapAll=tcBetween(tcLastTraining(),T);
+  let step, note='';
+  if(last){ const L=store.days[last].training, gap=tcBetween(last,T);
+    if(L.cb>=CB_LEN&&!L.cbMini&&gapAll<CB_START_GAP) return tr&&tr.cb?{step:tr.cb,done:true,today:tr,finished:true}:null;
+    if(gap>=21){ step=1; note=`Dein letzter Schritt ist ${gap} Tage her. Wir fangen neu an, das geht beim zweiten Mal schneller.`; }
+    else { step=L.cbMini?L.cb:L.rpe>=9?L.cb:Math.min(CB_LEN,L.cb+(L.rpe&&L.rpe<=4?2:1));
+      if(gap>=7){ const s0=Math.floor((step-1)/5)*5+1; if(s0<step) note=`${gap} Tage Pause, darum zurück zum Anfang der Etappe. Kein Rückschritt, sondern sicher wieder rein.`; step=Math.min(step,s0); }
+      else if(gap>=4&&step>L.cb){ step=L.cb; note=`${gap} Tage Pause, darum heute denselben Schritt noch einmal.`; } } }
+  else { if(gapAll<CB_START_GAP&&!(tr&&tr.cb)) return null; step=1; }
+  if(tr&&tr.cb) return {step:tr.cb,done:true,today:tr,mini:!!tr.cbMini,last};
+  return {step,done:false,note,last,gapAll};
+}
+function cbBar(step,done){ return `<div class="cb-bar" aria-label="Schritt ${step} von ${CB_LEN}">${CB_STAGES.map((S,si)=>`<span class="cb-st"><span class="cb-dots">${[1,2,3,4,5].map(k=>{ const n=si*5+k; return `<i class="${n<step||(n===step&&done)?'on':''} ${n===step?'cur':''}"></i>`; }).join('')}</span><span class="cb-l">${S.short}</span></span>`).join('')}</div>`; }
+function cbItem(st,cb){
+  const S=cbSession(cb.step), tr=cb.today;
+  let why;
+  if(cb.done&&cb.mini) why='2 Minuten zählen. Die Kette hält, dein nächster Schritt wartet morgen.';
+  else if(cb.done) why=cb.step>=CB_LEN?'Geschafft: alle 20 Schritte. Ab morgen plant dein Trainer wieder nach Tagesform.':`Schritt ${cb.step} sitzt. ${cb.step%5===0?`Etappe „${S.stage.name}“ geschafft, morgen beginnt „${cbStage(cb.step+1).name}“.`:'Morgen geht es einen Schritt weiter.'}`;
+  else if(cb.note) why=cb.note+' '+S.stage.goal;
+  else if(cb.step===1) why=`Dein letztes Training ist ${cb.gapAll} Tage her. Darum kein Plan zum Mitdenken, sondern ein Weg in 20 kleinen Schritten von 5 auf 20 Minuten. Jede erledigte Einheit ist ein Schritt, egal wann. Heute nur: in den Keller, 5 Minuten, fertig.`;
+  else why=S.stage.goal;
+  if(!cb.done&&st.lvl==='low') why+=' Heute wenig Energie? Dann die 2-Minuten-Version: Sie zählt, und der Schritt bleibt stehen.';
+  const s=cb.done&&cb.mini?CB_MINI:S;
+  return {id:'mv',ico:'💪',area:'Bewegung',title:cb.done&&cb.mini?`Nur 2 Minuten · Schritt ${cb.step} bleibt`:`${S.title}, ${S.min} min`,why,done:cb.done,s,cb,isQ:true,extra:cbBar(cb.step,cb.done)};
+}
 function coBedtime(st){
   const p=coPlan(), short=(st.ws!=null&&st.ws<6.5)||(st.f&&st.f.sleep<=3)||st.lvl==='low'||st.lvl==='sick';
   return short?'22:00':G27.bed;
@@ -1626,6 +1698,7 @@ function coItems(st){
   /* 1 · Bewegung */
   const tier=tcUi.coTier||coTier(st), tr=x.training, sess=tcSession({band:st.lvl==='low'?'red':st.lvl==='good'?'green':'yellow'});
   if(st.lvl==='sick') items.push({id:'mv',ico:'🚶',area:'Bewegung',title:'Heute Pause, nur kurz an die Luft',why:'Krank trainiert man nicht. 10 Minuten langsam gehen sind erlaubt, wenn es sich gut anfühlt.',done:!!h.move,tc:'hb',k:'move'});
+  else if(cbState()) items.push(cbItem(st,cbState()));
   else {
     const isQ=(tr&&tr.tier||tier)==='quick', s=isQ?CO_QUICK:sess[tr&&tr.tier||tier]||sess.min;
     const title=isQ?CO_QUICK.title:`${sess.title} · ${TIERN[tr&&tr.tier||tier]}, ${s.min} min`;
@@ -1690,12 +1763,13 @@ function coItemHTML(it){
   if(it.id==='mv'&&it.s){
     const tr=tcDay().training;
     if(it.done){ const fb=tr&&tr.rpe;
-      body=fb?`<p class="co-fb">${fb<=4?'Zu leicht, notiert: Nächstes Mal legt dein Trainer eine Stufe drauf.':fb>=9?'Zu hart, notiert: Nächstes Mal eine Stufe leichter.':'Passt, notiert: So bleibt die Dosis.'}</p>`
+      const cbt=it.cb&&!it.cb.mini;
+      body=it.cb&&it.cb.mini?'':fb?`<p class="co-fb">${cbt?(fb<=4?'Zu leicht, notiert: Nächstes Mal überspringst du einen Schritt.':fb>=9?'Zu hart, notiert: Nächstes Mal denselben Schritt noch einmal.':'Passt, notiert: Nächstes Mal der nächste Schritt.'):fb<=4?'Zu leicht, notiert: Nächstes Mal legt dein Trainer eine Stufe drauf.':fb>=9?'Zu hart, notiert: Nächstes Mal eine Stufe leichter.':'Passt, notiert: So bleibt die Dosis.'}</p>`
         :`<div class="co-ask"><span>Wie war’s?</span><div>${[[4,'Zu leicht'],[7,'Passt'],[9,'Zu hart']].map(([v,l])=>`<button type="button" class="tg" data-tc="rpe" data-v="${v}">${l}</button>`).join('')}</div></div>`;
     } else if(open){
       body=`${it.s.blocks?tcExList(it.s.blocks):''}
         <div class="row co-go"><button type="button" class="btn go" data-tc="co" data-a="mvdone">✓ Erledigt</button>${it.isQ?'':'<button type="button" class="btn ghost" data-goview="workout">Mit Timer ›</button>'}</div>
-        <div class="co-alt"><span class="small muted">Andere Stufe:</span>${CO_TIERS.filter(k=>k==='quick'||it.sess[k]).map(k=>`<button type="button" class="tg" data-tc="co" data-a="tier" data-v="${k}" aria-pressed="${k===it.tier}">${TIERN[k]}</button>`).join('')}</div>`;
+        ${it.cb?`<div class="co-alt cb-mini"><span class="small muted">Heute geht nicht mehr?</span><button type="button" class="tg" data-tc="co" data-a="cbmini">Nur 2 Minuten</button></div>${tcUi.cbMini?tcExList(CB_MINI.blocks)+'<div class="row co-go"><button type="button" class="btn" data-tc="co" data-a="mvdone" data-v="mini">✓ 2 Minuten erledigt</button></div>':''}`:`<div class="co-alt"><span class="small muted">Andere Stufe:</span>${CO_TIERS.filter(k=>k==='quick'||it.sess[k]).map(k=>`<button type="button" class="tg" data-tc="co" data-a="tier" data-v="${k}" aria-pressed="${k===it.tier}">${TIERN[k]}</button>`).join('')}</div>`}`;
     }
   } else if(open&&it.breath){
     body=`<div class="breath co-breath"><div class="orb" id="orb">${tcBreath.on?'':'Start'}</div><div class="row" style="justify-content:center"><button class="btn ghost" data-tc="act" data-a="breath">${tcBreath.on?'Stopp':'2 Minuten Box-Atmung'}</button><span class="status" id="bleft">${tcBreath.on?'':'4 s ein · 4 halten · 4 aus · 4 halten'}</span></div></div>`;
@@ -1789,7 +1863,8 @@ function renderHeute(){
   const phaseCard=`<section class="card s12 co-plan co-phase" id="coPlan" aria-label="${cur.t}"><h2>${cur.t} <span class="chip">${doneN} von ${cur.steps.length}</span></h2>
     ${steps.map(s=>coStepHTML(s,s.id===nowId,true)).join('')}
     ${ph==='tag'?`<div class="co-adhoc">${tcUi.adhoc?'':'<p class="small muted">Gerade Luft, aber nichts davon passt?</p>'}${tcAdhocBox()}</div>`:''}
-    ${ph==='abend'?(()=>{ const d=addDays(TD(),1), L=TC_LIB[TC_ROT[dt(d).getDay()]]; return `<p class="small muted co-next">Morgen früh: ${esc(L.title)}, direkt nach dem Check-in. Die Stufe legt dein Trainer dann fest.</p>`; })():''}</section>`;
+    ${ph==='abend'?(()=>{ const d=addDays(TD(),1), L=TC_LIB[TC_ROT[dt(d).getDay()]]; const cb=cbState(); if(cb&&!(cb.done&&cb.step>=CB_LEN&&!cb.mini)){ const n=cb.done&&!cb.mini?Math.min(CB_LEN,cb.step+(cb.today.rpe&&cb.today.rpe<=4?2:cb.today.rpe>=9?0:1)):cb.step; return `<p class="small muted co-next">Morgen früh: Schritt ${n} von ${CB_LEN} (${esc(cbStage(n).name)}, ${cbStage(n).min} Minuten), direkt nach dem Check-in.</p>`; }
+    return `<p class="small muted co-next">Morgen früh: ${esc(L.title)}, direkt nach dem Check-in. Die Stufe legt dein Trainer dann fest.</p>`; })():''}</section>`;
   const order=['morgen','tag','abend'], others=order.filter(k=>k!==ph).map(k=>{ const p=P[k], n=p.steps.filter(s=>s.done).length, open=tcUi['ph'+k], past=order.indexOf(k)<order.indexOf(ph);
     return `<section class="card s12 co-other ${open?'open':''}"><button type="button" class="rowlink" data-tc="co" data-a="ph" data-v="${k}" aria-expanded="${!!open}"><span style="flex:1"><b>${p.t}</b> <span class="small muted">${p.sub}</span><br><span class="small muted">${past?`${n} von ${p.steps.length} erledigt`:p.steps.map(s=>s.area.replace(/<[^>]+>/g,'')).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')}</span></span><span class="chev">${open?'⌄':'›'}</span></button>
       ${open?p.steps.map(s=>coStepHTML(s,false,true)).join(''):''}</section>`; });
@@ -2213,6 +2288,13 @@ function tcClick(e){
     if(w==='tier'){ tcUi.coTier=v; tcUi.coOpen='mv'; render(); return; }
     if(w==='nd'){ tcUi.coNd=(tcUi.coNd||0)+1; render(); return; }
     if(w==='ph'){ tcUi['ph'+v]=!tcUi['ph'+v]; render(); return; }
+    if(w==='cbmini'){ tcUi.cbMini=!tcUi.cbMini; render(); return; }
+    if(w==='mvdone'&&cbState()){ const cb=cbState();
+      tcPatch(x=>{ if(x.training&&x.training.tier){ delete x.training; return; }
+        const mini=v==='mini', S=cbSession(cb.step);
+        x.training={tier:mini?'quick':S.si<2?'min':'std',session:mini?CB_MINI.title:S.title,cb:cb.step,at:new Date().toISOString()}; if(mini) x.training.cbMini=true;
+        x.habits=Object.assign({},x.habits,{move:true}); });
+      tcUi.coOpen=null; tcUi.cbMini=false; return; }
     if(w==='mvdone'){ const st=coState(), t=tcUi.coTier||coTier(st);
       tcPatch(x=>{ const prev=x.training;
         if(prev&&prev.tier){ if(prev.tier==='quick'){ x.reps=Object.assign({},x.reps); x.reps.push=Math.max(0,(x.reps.push||0)-CO_QUICK.reps.push); x.reps.squat=Math.max(0,(x.reps.squat||0)-CO_QUICK.reps.squat); } delete x.training; return; }

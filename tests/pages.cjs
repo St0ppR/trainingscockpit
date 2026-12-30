@@ -369,6 +369,48 @@ const tests = {
     await page.screenshot({ path: path.join(require('os').tmpdir(), 'ziele2027.png'), fullPage: false });
     assert.deepStrictEqual(errors, []);
   },
+  async 'Wieder rein: nach langer Pause führt ein Pfad in 20 Schritten zurück, Feedback und Pausen steuern ihn'(b) {
+    // Daten ohne Uhr-Einheiten, damit die Pause zählt
+    const D = JSON.parse(JSON.stringify(DATA)); Object.values(D.days || {}).forEach(x => { if (x) delete x.acts; }); if (D.training) delete D.training.since;
+    const at = h => { const d = new Date(); d.setHours(h, 0, 0, 0); return d; };
+    const iso = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const seed = days => `localStorage.setItem('cockpit.days', ${JSON.stringify(JSON.stringify(days))})`;
+    const step = async days => { const { page, errors } = await open(b, 'cockpit', D, 390, at(7), seed(days), { ci: null }); await page.waitForSelector('#co-mv');
+      const r = await page.evaluate(() => cbState()); assert.deepStrictEqual(errors, []); await page.close(); return r; };
+    // 1 · erste Einheit nach 40 Tagen Pause
+    let { page, errors } = await open(b, 'cockpit', D, 390, at(7), seed({ [iso(40)]: { date: iso(40), training: { tier: 'std', session: 'Alt', at: '2026-01-01T06:00:00Z' } } }), { ci: null });
+    await page.waitForSelector('#co-mv');
+    const mv = await page.locator('#co-mv').innerText();
+    assert.match(mv, /Schritt 1 von 20/);
+    assert.strictEqual(await page.locator('#co-mv .cb-dots i').count(), 20, '20 Schritte sichtbar');
+    await page.click('#co-mv .co-t');
+    assert.match(await page.locator('#co-mv').innerText(), /40 Tage[\s\S]*Goblet Squat[\s\S]*Nur 2 Minuten/);
+    await page.click('#co-mv [data-a="mvdone"] >> nth=0');
+    await page.click('#co-mv [data-tc="rpe"][data-v="7"]');
+    assert.match(await page.locator('#co-mv').innerText(), /Nächstes Mal der nächste Schritt/);
+    let x = await page.evaluate(() => JSON.parse(localStorage.getItem('cockpit.days'))[todayISO()]);
+    assert.deepStrictEqual([x.training.cb, x.training.rpe, x.habits.move], [1, 7, true]);
+    assert.ok(await noHScroll(page)); assert.deepStrictEqual(errors, []); await page.close();
+    // 2 · Feedback und Pausen
+    const tr = (n, cb, extra = {}) => ({ [iso(n)]: { date: iso(n), training: Object.assign({ tier: 'min', cb, at: '2026-01-01T06:00:00Z' }, extra) } });
+    assert.strictEqual((await step(tr(1, 3, { rpe: 7 }))).step, 4, 'passt: nächster Schritt');
+    assert.strictEqual((await step(tr(1, 3, { rpe: 4 }))).step, 5, 'zu leicht: einen überspringen');
+    assert.strictEqual((await step(tr(1, 3, { rpe: 9 }))).step, 3, 'zu hart: wiederholen');
+    assert.strictEqual((await step(tr(2, 4, { cbMini: true, tier: 'quick' }))).step, 4, '2 Minuten: Schritt bleibt');
+    assert.strictEqual((await step(tr(5, 7, { rpe: 7 }))).step, 7, '5 Tage Pause: wiederholen');
+    assert.strictEqual((await step(tr(9, 8, { rpe: 7 }))).step, 6, '9 Tage Pause: Anfang der Etappe');
+    assert.strictEqual((await step(tr(25, 12, { rpe: 7 }))).step, 1, '25 Tage Pause: von vorn');
+    assert.strictEqual(await step(tr(1, 20, { rpe: 7, tier: 'std' })), null, 'nach Schritt 20 wieder der normale Plan');
+    // 3 · Mini-Version speichern, abends Ausblick auf morgen
+    ({ page, errors } = await open(b, 'cockpit', D, 390, at(19), seed(tr(1, 6, { rpe: 7 })), { ci: null }));
+    await page.click('[data-a="ph"][data-v="morgen"]').catch(() => {});
+    await page.evaluate(() => { tcUi.coOpen = 'mv'; tcUi.cbMini = true; render(); });
+    await page.click('#co-mv [data-a="mvdone"][data-v="mini"]');
+    x = await page.evaluate(() => JSON.parse(localStorage.getItem('cockpit.days'))[todayISO()]);
+    assert.deepStrictEqual([x.training.cb, x.training.cbMini], [7, true]);
+    assert.match(await page.locator('.co-next').innerText(), /Schritt 7 von 20 \(Grundmuster, 10 Minuten\)/);
+    assert.deepStrictEqual(errors, []); await page.close();
+  },
   async 'Heute als Tagesablauf: morgens nur der Morgen, bei der Arbeit Vorschläge nach Uhrzeit, abends der Abend'(b) {
     const at = h => { const d = new Date(); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); return d; };
     const ids = p => p.locator('#coPlan .co-it').evaluateAll(es => es.map(e => e.id));
