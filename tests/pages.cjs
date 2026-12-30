@@ -351,7 +351,7 @@ const tests = {
     await page.waitForSelector('#g27');
     const txt = await page.locator('#g27').innerText();
     assert.match(txt, /Woche ab Mo 16\.11\./);
-    assert.match(txt, /Morgentraining[\s\S]*1\s*\/3/, 'nur das Training vor 12 Uhr zählt, Ziel 3 bis Jahresende: ' + txt);
+    assert.match(txt, /Training[\s\S]*2\s*\/3/, 'Training zählt zu jeder Uhrzeit, Ziel 3 im Vorlauf: ' + txt);
     assert.match(txt, /127,6/);
     await page.click('#g27 [data-a="sweet"][data-v="1"]');
     await page.fill('#g27f', 'Michi'); await page.click('#g27 [data-a="friend"]');
@@ -364,7 +364,7 @@ const tests = {
     assert.ok(await noHScroll(page), 'horizontaler Bildlauf auf Heute');
     await page.click('#bnav button[data-t="more"]'); await page.click('[data-mv="werte"]');
     await page.waitForSelector('#g27 svg');
-    assert.match(await page.locator('#g27').innerText(), /0 von 0 abgeschlossenen Wochen/);
+    assert.match(await page.locator('#g27').innerText(), /Bisherige Wochen · 0 abgeschlossen/);
     assert.ok(await noHScroll(page), 'horizontaler Bildlauf auf der Übersicht');
     await page.screenshot({ path: path.join(require('os').tmpdir(), 'ziele2027.png'), fullPage: false });
     assert.deepStrictEqual(errors, []);
@@ -501,6 +501,35 @@ const tests = {
     assert.strictEqual(await page.evaluate(() => g27KraftGap()), false, 'mit Kraftquelle in dieser Woche kein Hinweis');
     assert.deepStrictEqual(errors, []);
   },
+  async 'Ziele 2027: kleiner Januar zeigt drei Dinge, unbekannt bleibt grau, Gewicht ab 124,3 kg'(b) {
+    // ausgedachte Uhrdaten: eine volle Woche mit Nachmittagstraining, eine mit nur einer Einheit, eine ohne Daten
+    const D = JSON.parse(JSON.stringify(DATA)), day = (d, o) => { D.days[d] = Object.assign({ date: d, acts: [], sleep: { bed: '22:40' } }, o); };
+    ['28', '29', '30', '31'].forEach(x => day('2026-12-' + x)); ['01', '02', '03'].forEach(x => day('2027-01-' + x));
+    day('2026-12-28', { acts: [{ time: '13:39', type: 'strength_training', min: 17 }] }); day('2026-12-29', { acts: [{ time: '14:37', type: 'hiking', min: 46 }] });
+    for (let i = 4; i <= 10; i++) day('2027-01-' + String(i).padStart(2, '0'));
+    day('2027-01-05', { acts: [{ time: '18:00', type: 'strength_training', min: 12 }, { time: '19:00', type: 'walking', min: 30 }] }); day('2027-01-06', { acts: [{ time: '18:00', type: 'walking', min: 30 }] });
+    for (let i = 11; i <= 20; i++) delete D.days['2027-01-' + i];
+    const { page, errors } = await open(b, 'cockpit', D, 390, new Date('2027-01-20T18:00:00'), null, { ci: null });
+    await page.waitForSelector('#g27');
+    assert.deepStrictEqual(await page.evaluate(() => ['2026-12-28', '2027-01-04', '2027-01-11'].map(w => [zlAuto('training', w), zlAuto('freunde', w), zlAuto('kraft', w), zlAuto('schlaf', w)])),
+      [['g', '', '', 'g'], ['y', '', '', 'g'], ['', '', '', '']]);
+    assert.deepStrictEqual(await page.evaluate(() => [g27Path('2026-11-15'), g27Path('2027-12-31'), g27BedLim('2027-06-30'), g27BedLim('2027-07-01'), g27BedGoal('2027-01-04'), g27BedGoal('2027-07-05')]), [124.3, 105, '22:45', '22:30', 3, 4]);
+    const card = await page.locator('#g27').innerText();
+    assert.match(card, /Der kleine Januar/i); assert.match(card, /0 von 2 Wochenzielen/); assert.doesNotMatch(card, /Abende ohne Süßes/);
+    assert.doesNotMatch(await page.evaluate(() => coDay(coState()).evening.map(s => s.title).join()), /Süßes/);
+    await page.fill('#g27k', 'Spieleabend'); await page.click('#g27 [data-a="kraft"]');
+    assert.match(await page.locator('#g27').innerText(), /1 von 2 Wochenzielen/);
+    await page.click('#bnav button[data-t="ziele"]');
+    await page.waitForSelector('#zlThree');
+    assert.strictEqual(await page.locator('.zl-t3').count(), 3);
+    assert.strictEqual(await page.locator('.zl-core').first().isVisible(), false, 'Jahresziele sind eingeklappt');
+    await page.click('[data-zl="kasse"]');
+    assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('cockpit.ziele')).kassensturz), '2027-01-20');
+    await page.click('[data-zl="rest"]'); assert.strictEqual(await page.locator('.zl-core').first().isVisible(), true);
+    await page.click('[data-zl="stepnext"]'); assert.strictEqual(await page.locator('.zl-core').first().isVisible(), true, 'bleibt nach neuem Zeichnen offen');
+    assert.ok(await noHScroll(page), 'horizontaler Bildlauf auf dem Handy');
+    assert.deepStrictEqual(errors, []);
+  },
   async 'Woche: Wochenbrief, höchstens 3 Erkenntnisse mit Handlung, Ziele 2027'(b) {
     const { page, errors } = await open(b, 'cockpit', DATA);
     await page.click('#bnav button[data-t="uebersicht"]');
@@ -577,6 +606,7 @@ const tests = {
   const browser = await chromium.launch();
   let failed = 0;
   for (const [name, fn] of Object.entries(tests)) {
+    if (process.argv[3] && !new RegExp(process.argv[3]).test(name)) continue;   // optional: nur passende Tests
     HASH = /^Cockpit Heute:|^Gesamtübersicht 4: Startbildschirm/.test(name) ? 'tag' : /^Cockpit Übersicht:|^Gesamtübersicht 2/.test(name) ? 'werte' : /^Ziele 2027/.test(name) ? 'tag' : '';
     try { await fn(browser); console.log('ok  ', name); }
     catch (e) { failed++; console.log('FEHL', name, '\n     ', e.message.split('\n').slice(0, 12).join('\n      ')); }

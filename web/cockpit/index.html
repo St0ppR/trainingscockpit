@@ -1,4 +1,5 @@
 <title>Trainingscockpit</title>
+<meta name="claude:search" content="Persönliches Trainings-Dashboard mit Tagesplan, Check-ins, Erholung, Schlaf, Training und Jahreszielen aus Garmin-Daten. Man hakt Schritte ab, trägt Werte ein und sieht den Stand der Wochenziele. Heller, warmer, runder Stil für das Handy.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
 <style>
 /* Layout: Instrumententafel – Kopf mit Datum, Reiterleiste, darunter Karten im 12er-Raster; Zahlen in schmaler Sportschrift */
@@ -212,6 +213,13 @@ body.zl-on{--zbg:#FFF5EA;--zcard:#FFFFFF;--zink:#2D2A26;--zink2:#6E665D;--zline:
 .zl-wh{font-size:12px;font-weight:800;color:var(--zink2);margin-top:12px;text-transform:uppercase;letter-spacing:.04em}
 .zl-wh+.zl-weeks{margin-top:6px}
 .zl-hint{font-size:12px;color:var(--zink2);font-weight:600;margin-top:6px}
+.zl-t3{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;padding:16px 0;border-bottom:2px solid var(--zline)}
+.zl-t3 p{margin:2px 0 10px;font-size:14px;font-weight:600;color:var(--zink2)}
+.zl-t3>b{font-size:22px;font-weight:900;color:var(--zink2)}.zl-t3>b.ok{color:#22A87A}
+.zl-three>.zl-hint{margin-top:14px;font-size:13px}
+.zl-rest>summary{cursor:pointer;background:var(--zcard);border-radius:22px;padding:16px 18px;font-weight:900;font-size:16px;min-height:44px}
+.zl-rest>summary span{color:var(--zink2);font-weight:700;font-size:13px}
+.zl-rest>.grid{margin-top:14px}
 .zl-areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .zl-cores{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
 .zl-ah{display:flex;gap:14px;align-items:center}
@@ -1484,26 +1492,33 @@ function tcHabitCard(){
 }
 
 /* ---------- Ziele 2027 (My 2027 PRD, Abschnitte 5, 7 und 11) ---------- */
-/* Wochenzahlen gegen die Ziele und das Gewicht gegen den Monatspfad 128 kg (15.11.2026) bis 105 kg (31.12.2027).
+/* Wochenzahlen gegen die Ziele und das Gewicht gegen den Pfad 124,3 kg (gewogen am 15.11.2026) bis 105 kg (31.12.2027).
    Training und Schlaf kommen aus Garmin bzw. dem Cockpit. Eingaben: days/<Datum>.weight (kg), .nosweets (true = ohne Süßes,
    false = Süßes gegessen), .friend (Name), .kraft (Text: was mit Menschen Kraft gegeben hat), Dehnen = habits.ankle.
-   Ein Treffen mit einem Freund zählt auf Antippen auch als Kraftquelle. Was nicht eingetragen ist, zählt nicht. */
-const G27={start:'2026-11-16',bed:'22:30',kraft:'2026-12-28',goals:{bed:4,sweets:5,stretch:6,friend:1,kraft:1},   // kraft: erste Woche, in der Kraftquellen erfasst werden
- 
-  path:[['2026-11-15',128],['2026-12-31',126],['2027-01-31',124.5],['2027-02-28',123],['2027-03-31',121],['2027-04-30',119],['2027-05-31',117],['2027-06-30',115],['2027-07-31',113],['2027-08-31',111],['2027-09-30',109.5],['2027-10-31',108],['2027-11-30',106.5],['2027-12-31',105]]};
-const g27TrainGoal=w=>w<'2027-01-01'?3:5;   // Vorlauf bis Jahresende 3, ab Januar 5 pro Woche
+   Ein Treffen mit einem Freund zählt auf Antippen auch als Kraftquelle. Was nicht eingetragen ist, ist unbekannt (grau), nicht verfehlt.
+   Kleiner Modus (small): ab der Woche vom 28.12.2026 zählen nur drei Dinge (ein Termin pro Woche mit einem Menschen, zweimal Bewegung,
+   Kassensturz), alles andere ruht. Er läuft bis zum Prüftermin am 31.01.2027 und danach weiter, bis hier ein Enddatum (letzte Woche, Montag) steht. */
+const G27={start:'2026-11-16',bed:'22:30',kraft:'2026-12-28',small:{from:'2026-12-28',check:'2027-01-31',to:null},goals:{sweets:5,stretch:6,friend:1,kraft:1},   // kraft: erste Woche, in der Kraftquellen erfasst werden
+
+  path:[['2026-11-15',124.3],['2027-12-31',105]]};
+const g27Small=w=>w>=G27.small.from&&(!G27.small.to||w<=G27.small.to), g27SmallNow=()=>g27Small(tcMonday(TD()));
+const g27TrainGoal=w=>w<G27.small.from?3:g27Small(w)?2:5;   // Vorlauf 3, kleiner Januar 2, danach 5 pro Woche
+/* Schlafziel in Stufen: bis Ende Juni 3 von 5 Nächten bis 22:45, ab Juli 4 von 5 bis 22:30 */
+const g27BedLim=d=>d<'2027-07-01'?'22:45':G27.bed, g27BedGoal=d=>d<'2027-07-01'?3:4;
 function g27Path(d){ const P=G27.path; if(d<=P[0][0]) return P[0][1];
   for(let i=1;i<P.length;i++){ const [a,wa]=P[i-1],[b,wb]=P[i]; if(d<=b) return wa+(wb-wa)*tcBetween(a,d)/tcBetween(a,b); } return P[P.length-1][1]; }
 const g27Clock=s=>{ if(!s||!/^\d\d?:\d\d$/.test(s)) return null; const [h,m]=s.split(':').map(Number), v=h*60+m; return v<720?v+1440:v; };   // Minuten ab Mittag
-/* Morgentraining: Garmin-Aktivität ab 10 Minuten mit Start vor 12 Uhr (ohne Gehen und Atemübung) oder im Cockpit vor 12 Uhr erledigt */
+/* Training: Garmin-Aktivität ab 10 Minuten zu jeder Uhrzeit (Wandern zählt, automatisch erkanntes Gehen und Atemübungen nicht)
+   oder im Cockpit erledigt (ohne die 6-Minuten-Stufe) */
+const g27Acts=d=>((DATA.days[d]||{}).acts||[]).filter(a=>(a.min||0)>=10&&!['walking','breathwork','meditation'].includes(a.type));
 function g27Train(d){
-  const acts=((DATA.days[d]||{}).acts||[]).filter(a=>(a.min||0)>=10&&a.time&&a.time<'12:00'&&!['walking','breathwork','meditation'].includes(a.type));
-  const tr=(store.days[d]||{}).training, own=tr&&tr.tier&&tr.at&&new Date(tr.at).getHours()<12;
-  return acts.length>0||!!own;
+  const tr=(store.days[d]||{}).training; return g27Acts(d).length>0||!!(tr&&tr.tier&&tr.tier!=='quick');
 }
-/* Nacht vor dem Morgen d: Einschlafzeit laut Garmin bis 22:30, sonst Häkchen „Im Bett bis 22:30“ vom Vorabend; null = unbekannt */
+/* Weiß die Uhr etwas über den Tag? Nur dann heißt „kein Training“ auch wirklich keins */
+const g27Known=d=>{ const D=DATA.days[d]||{}; return !!((D.acts||[]).length||(D.sleep&&D.sleep.bed)); };
+/* Nacht vor dem Morgen d (Garmin-Datum = Aufwachtag): Einschlafzeit laut Garmin bis g27BedLim, sonst Häkchen „Im Bett“ vom Vorabend; null = unbekannt */
 function g27Bed(d){
-  const s=(DATA.days[d]||{}).sleep, c=s&&g27Clock(s.bed); if(c!=null) return c<=g27Clock(G27.bed);
+  const s=(DATA.days[d]||{}).sleep, c=s&&g27Clock(s.bed); if(c!=null) return c<=g27Clock(g27BedLim(d));
   const h=(store.days[addDays(d,-1)]||{}).habits; return h&&h.bed?true:null;
 }
 function g27Week(w){
@@ -1511,13 +1526,14 @@ function g27Week(w){
   const ws=tcWeights().filter(p=>p.x>=ds[0]&&p.x<=ds[6]), wt=ws.find(p=>p.x===ds[6])||ws[ws.length-1]||null;
   const r={w,ds,
     train:{dots:ds.map(d=>past(d)?(g27Train(d)?'on':''):'fut'),goal:g27TrainGoal(w)},
-    bed:{dots:wd.map(d=>{ if(!past(d)) return 'fut'; const b=g27Bed(d); return b===true?'on':b===false?'no':''; }),goal:G27.goals.bed},
+    bed:{dots:wd.map(d=>{ if(!past(d)) return 'fut'; const b=g27Bed(d); return b===true?'on':b===false?'no':''; }),goal:g27BedGoal(w)},
     sweets:{dots:ds.map(d=>!past(d)?'fut':X(d).nosweets===true?'on':X(d).nosweets===false?'no':''),goal:G27.goals.sweets},
     stretch:{dots:ds.map(d=>!past(d)?'fut':(X(d).habits||{}).ankle?'on':''),goal:G27.goals.stretch},
     friend:{dots:ds.map(d=>!past(d)?'fut':X(d).friend?'on':''),goal:G27.goals.friend,who:ds.filter(d=>X(d).friend).map(d=>X(d).friend+' ('+WD[dt(d).getDay()]+')')},
     kraft:{dots:ds.map(d=>!past(d)?'fut':X(d).kraft?'on':''),goal:G27.goals.kraft,who:ds.filter(d=>X(d).kraft).map(d=>X(d).kraft+' ('+WD[dt(d).getDay()]+')')},
+    mensch:{dots:ds.map(d=>!past(d)?'fut':X(d).friend||X(d).kraft?'on':''),goal:1,who:ds.filter(d=>X(d).friend||X(d).kraft).map(d=>(X(d).friend||X(d).kraft)+' ('+WD[dt(d).getDay()]+')')},
     weight:wt?{kg:wt.y,date:wt.x,path:g27Path(wt.x)}:null};
-  ['train','bed','sweets','stretch','friend','kraft'].forEach(k=>{ r[k].n=r[k].dots.filter(v=>v==='on').length; r[k].ok=r[k].n>=r[k].goal; });
+  ['train','bed','sweets','stretch','friend','kraft','mensch'].forEach(k=>{ r[k].n=r[k].dots.filter(v=>v==='on').length; r[k].ok=r[k].n>=r[k].goal; });
   r.hit=['train','bed','sweets','stretch','friend'].filter(k=>r[k].ok).length;
   return r;
 }
@@ -1546,26 +1562,36 @@ function g27Card(full){
   const row=(k,lab,sub)=>`<div class="g27r"><div><b>${lab}</b><small>${sub}</small></div><div class="g27d">${r[k].dots.map((v,i)=>`<i class="${v}" title="${dshort(r.ds[i])}"></i>`).join('')}</div><div class="g27v ${r[k].ok?'ok':''}">${r[k].n}<small>/${r[k].goal}</small></div></div>`;
   const wrow=`<div class="g27r"><div><b>Gewicht</b><small>${wk?`${dshort(wk.date)} · Pfad ${nf(wk.path,1)} kg`:`Sonntag morgens wiegen · Pfad heute ${nf(g27Path(today),1)} kg`}</small></div><div></div><div class="g27v ${wk&&wk.kg<=wk.path?'ok':''}">${wk?nf(wk.kg,1):'–'}${wk?'<small> kg</small>':''}</div></div>`;
   const fr=x.friend, wv=tcUi.g27w??(x.weight!=null?String(x.weight).replace('.',','):''), fv=tcUi.g27f??'', kr=x.kraft, kv=tcUi.g27k??'';
+  const small=g27SmallNow(), tog=`<div class="toggles"><button type="button" class="tg" data-tc="g27" data-a="sweet" data-v="1" aria-pressed="${x.nosweets===true}">Abend ohne Süßes</button><button type="button" class="tg" data-tc="g27" data-a="sweet" data-v="0" aria-pressed="${x.nosweets===false}">Süßes gegessen</button><button type="button" class="tg" data-tc="hb" data-k="ankle" aria-pressed="${!!(x.habits||{}).ankle}">5 min Dehnen &amp; Sprunggelenk</button></div>`;
   const inputs=`<div class="g27in"><div class="flab">Heute eintragen</div>
-    <div class="toggles"><button type="button" class="tg" data-tc="g27" data-a="sweet" data-v="1" aria-pressed="${x.nosweets===true}">Abend ohne Süßes</button><button type="button" class="tg" data-tc="g27" data-a="sweet" data-v="0" aria-pressed="${x.nosweets===false}">Süßes gegessen</button><button type="button" class="tg" data-tc="hb" data-k="ankle" aria-pressed="${!!(x.habits||{}).ankle}">5 min Dehnen &amp; Sprunggelenk</button></div>
+    ${small?'':tog}
     ${fr?`<div class="row"><span>Freund getroffen: <b>${esc(fr)}</b></span><button type="button" class="btn ghost tc-mini" data-tc="g27" data-a="friendX">Entfernen</button></div>`
       :`<div class="row"><input type="text" id="g27f" data-g27="f" placeholder="Freund heute getroffen? Name" value="${esc(fv)}" aria-label="Freund heute getroffen"><button type="button" class="btn" data-tc="g27" data-a="friend">Speichern</button></div>`}
     ${kr?`<div class="row"><span>Kraftquelle: <b>${esc(kr)}</b></span><button type="button" class="btn ghost tc-mini" data-tc="g27" data-a="kraftX">Entfernen</button></div>`
       :`${fr?`<button type="button" class="tg" data-tc="g27" data-a="kraftF" aria-pressed="false">Danach mehr Energie als vorher? Zählt auch als Kraftquelle</button>`:''}<div class="row"><input type="text" id="g27k" data-g27="k" placeholder="Kraftquelle heute" value="${esc(kv)}" aria-label="Kraftquelle heute"><button type="button" class="btn" data-tc="g27" data-a="kraft">Speichern</button></div>`}
     <div class="row"><input type="text" inputmode="decimal" id="g27w" data-g27="w" placeholder="Gewicht heute in kg" value="${esc(wv)}" aria-label="Gewicht heute in kg"><button type="button" class="btn" data-tc="g27" data-a="weight">Speichern</button></div>
-    <p class="tiny muted">Training und Bettzeit kommen von der Uhr. Ohne Uhr zählt das Häkchen „Im Bett bis 22:30“ vom Vorabend. Was nicht eingetragen ist, zählt nicht.</p></div>`;
+    <p class="tiny muted">Training und Bettzeit kommen von der Uhr. Was nicht eingetragen ist, ist unbekannt und kein Minus.</p></div>`;
   let hist='';
-  if(full){ const all=g27Weeks().map(g27Week), done=all.filter(z=>z.ds[6]<today), hitN=done.filter(z=>z.hit===5).length, c=(o,s='')=>`<td class="${o.ok?'ok':''}">${o.n}${s}</td>`;
-    hist=all.length?`<details style="margin-top:12px" ${tcUi.g27h?'open':''}><summary data-tc="g27" data-a="hist">Bisherige Wochen · ${hitN} von ${done.length} abgeschlossenen Wochen erreicht (Jahresziel: 40 von 52)</summary><div class="tw"><table class="g27tab"><thead><tr><th>Woche</th><th>Gewicht</th><th>Pfad</th><th>Train.</th><th>Bett</th><th>o. Süßes</th><th>Dehnen</th><th>Freund</th><th>Kraft</th></tr></thead><tbody>
+  if(full){ const all=g27Weeks().map(g27Week), done=all.filter(z=>z.ds[6]<today), c=(o,s='')=>`<td class="${o.ok?'ok':''}">${o.n}${s}</td>`;
+    hist=all.length?`<details style="margin-top:12px" ${tcUi.g27h?'open':''}><summary data-tc="g27" data-a="hist">Bisherige Wochen · ${done.length} abgeschlossen</summary><div class="tw"><table class="g27tab"><thead><tr><th>Woche</th><th>Gewicht</th><th>Pfad</th><th>Train.</th><th>Bett</th><th>o. Süßes</th><th>Dehnen</th><th>Freund</th><th>Kraft</th></tr></thead><tbody>
       ${all.slice().reverse().slice(0,12).map(z=>`<tr><td>${dmini(z.w)}</td><td class="${z.weight&&z.weight.kg<=z.weight.path?'ok':''}">${z.weight?nf(z.weight.kg,1):'–'}</td><td>${nf(g27Path(z.weight?z.weight.date:z.ds[6]),1)}</td>${c(z.train)}${c(z.bed)}${c(z.sweets)}${c(z.stretch)}${c(z.friend)}${c(z.kraft)}</tr>`).join('')}</tbody></table></div></details>`:''; }
-  return `<section class="card s12" id="g27"><h2>Ziele 2027 <span class="chip">Woche ab ${dshort(r.ds[0])} · ${r.hit} von 5 Wochenzahlen</span></h2>
-    <div class="g27rows">${row('kraft','Kraftquelle',r.kraft.who.length?esc(r.kraft.who.join(', ')):'etwas mit Menschen, danach mehr Energie')}
-    ${wrow}
-    ${row('train','Morgentraining',`ab 10 min vor 12 Uhr${g27TrainGoal(r.w)<5?' · bis Jahresende 3, ab Januar 5':''}`)}
-    ${row('bed','Bett bis '+G27.bed,'Nächte vor Mo–Fr, laut Uhr')}
+  const bedLim=g27BedLim(r.w);
+  const rest=`${wrow}
+    ${row('bed','Bett bis '+bedLim,'Nächte vor Mo–Fr, laut Uhr')}
     ${row('sweets','Abende ohne Süßes','Ziel 5 von 7')}
-    ${row('stretch','Dehnen & Sprunggelenk','5 Minuten, Ziel 6 von 7')}
-    ${row('friend','Freund getroffen',r.friend.who.length?esc(r.friend.who.join(', ')):'persönlich, mindestens einmal')}</div>
+    ${row('stretch','Dehnen & Sprunggelenk','5 Minuten, Ziel 6 von 7')}`;
+  const three=()=>{ const k=store.ziele.kassensturz;
+    return `${row('mensch','Ein Mensch, der dir guttut',r.mensch.who.length?esc(r.mensch.who.join(', ')):'ein fester Termin pro Woche')}
+    ${row('train','Bewegung','ab 10 min, egal wann, Wandern zählt')}
+    <div class="g27r"><div><b>Kassensturz mit Janina</b><small>${k?`erledigt am ${dshort(k)}`:'ein Abend bis 31.01.'}</small></div><div></div><div class="g27v ${k?'ok':''}">${k?1:0}<small>/1</small></div></div>`; };
+  const nSmall=(r.mensch.ok?1:0)+(r.train.ok?1:0);
+  return `<section class="card s12" id="g27"><h2>${small?'Der kleine Januar':'Ziele 2027'} <span class="chip">Woche ab ${dshort(r.ds[0])} · ${small?`${nSmall} von 2 Wochenzielen`:`${r.hit} von 5 Wochenzahlen`}</span></h2>
+    ${small?`<div class="g27rows">${three()}</div>
+    <details style="margin-top:12px" ${tcUi.g27r?'open':''}><summary data-tc="g27" data-a="rest">Alles andere ruht, nur wenn du magst</summary><div class="g27rows">${rest}</div>${tog}</details>`
+    :`<div class="g27rows">${row('kraft','Kraftquelle',r.kraft.who.length?esc(r.kraft.who.join(', ')):'etwas mit Menschen, danach mehr Energie')}
+    ${row('train','Training',`ab 10 min, egal wann${g27TrainGoal(r.w)<5?' · im Vorlauf 3 pro Woche':''}`)}
+    ${rest}
+    ${row('friend','Freund getroffen',r.friend.who.length?esc(r.friend.who.join(', ')):'persönlich, mindestens einmal')}</div>`}
     ${full?`<div style="margin-top:12px"><div class="flab">Gewicht gegen den Pfad bis 105 kg (gestrichelt)</div>${g27Chart()}</div>`:''}
     ${inputs}${hist}</section>`;
 }
@@ -1578,6 +1604,7 @@ function g27Act(a,v){
   else if(a==='kraftX'){ tcPatch(x=>{ delete x.kraft; }); }
   else if(a==='weight'){ const kg=parseFloat(String(tcUi.g27w||'').replace(',','.')); if(!(kg>=40&&kg<=250)) return; tcUi.g27w=null; tcPatch(x=>{ x.weight=Math.round(kg*10)/10; }); }
   else if(a==='hist'){ tcUi.g27h=!tcUi.g27h; }
+  else if(a==='rest'){ tcUi.g27r=!tcUi.g27r; }
 }
 
 /* ================= COACH: ein Urteil, drei Dinge ================= */
@@ -1725,14 +1752,15 @@ function coItems(st){
   const foods=tcLastN(3,addDays(TD(),-1)).map(d=>ciGet(d,'pm','food')).filter(v=>v!=null), badFood=foods.filter(v=>v<=4).length;
   const yd=store.days[addDays(TD(),-1)]||{}, sweetY=yd.nosweets===false;
   const stressy=(st.ystress!=null&&st.ystress>=6)||(st.f&&st.f.mood<=4);
-  if(badFood>=1||sweetY){
+  if((badFood>=1||sweetY)&&!(g27SmallNow()&&hr>=17)){   // im kleinen Januar ruht das Süßes-Ziel
     if(hr<17) items.push({id:'fd',ico:'🥣',area:'Essen',title:'Eiweiß-Snack um 15:30',why:`${badFood?`An ${badFood} der letzten ${foods.length} Abende lag dein Essen bei 4/10 oder darunter.`:'Gestern gab es Süßes.'} Abends kippt es, wenn der Nachmittag leer war. Skyr, Quark oder eine Handvoll Nüsse, bevor der Hunger kommt.`,done:!!h.snack,tc:'hb',k:'snack'});
     else items.push({id:'fd',ico:'🍽️',area:'Essen',title:'Heute Abend ohne Süßes',why:'Portion auf den Teller, Packung zurück in den Schrank. Wenn der Heißhunger kommt: Glas Wasser, 10 Minuten warten, dann neu entscheiden.',done:x.nosweets===true,tc:'g27',a:'sweet',v:'1'});
   } else if(stressy){
     items.push({id:'kp',ico:'🫁',area:'Kopf',title:'Ankommen, bevor du reingehst',why:`${st.ystress>=6?`Gestern Abend lag dein Stress bei ${st.ystress}/10.`:`Stimmung heute ${st.f.mood}/10.`} Eine Minute zwischen Arbeit und Familie: Im Auto oder vor der Tür 3 tiefe Atemzüge, lang aus. Dann nimmst du den Tag nicht mit rein.`,done:!!h.arrive,tc:'hb',k:'arrive',breath:true});
   } else if(hr<11){
     items.push({id:'fd',ico:'🥚',area:'Essen',title:'Eiweiß zum Frühstück',why:'Skyr, Quark oder Eier halten bis mittags satt. Wer morgens genug Eiweiß isst, greift abends seltener zu Süßem.',done:!!h.protein,tc:'hb',k:'protein'});
-  } else items.push({id:'fd',ico:'🍽️',area:'Essen',title:'Heute Abend ohne Süßes',why:'Ziel 2027: 5 Abende pro Woche. Portion auf den Teller, Packung zurück in den Schrank.',done:x.nosweets===true,tc:'g27',a:'sweet',v:'1'});
+  } else if(g27SmallNow()) items.push({id:'kp',ico:'🫁',area:'Kopf',title:'Ankommen, bevor du reingehst',why:'Im Auto oder vor der Tür 3 tiefe Atemzüge, lang aus. So kommst du bei dir an.',done:!!h.arrive,tc:'hb',k:'arrive',breath:true});
+  else items.push({id:'fd',ico:'🍽️',area:'Essen',title:'Heute Abend ohne Süßes',why:'Ziel 2027: 5 Abende pro Woche. Portion auf den Teller, Packung zurück in den Schrank.',done:x.nosweets===true,tc:'g27',a:'sweet',v:'1'});
   // abends zuerst, was jetzt noch geht: Schlaf, dann Essen/Kopf, Bewegung zuletzt
   return hr>=17?[items[1],items[2],items[0]]:items;
 }
@@ -1807,7 +1835,7 @@ const CO_ZONE_WHY={
 function coStretchStep(s,st){
   const n=g27Week(tcMonday(TD())).stretch.n;
   let why=CO_ZONE_WHY[s.zone]||'';
-  if(/Sprunggelenk/.test(s.zone)) why=`Dein Sprunggelenk: Ziel sind 6 Dehn-Tage pro Woche, diese Woche ${n}.`;
+  if(/Sprunggelenk/.test(s.zone)) why=g27SmallNow()?'Gut für dein Sprunggelenk.':`Dein Sprunggelenk: Ziel sind 6 Dehn-Tage pro Woche, diese Woche ${n}.`;
   if(s.zone==='Nacken') why=st.ystress>=6?`Gestern Abend Stress ${st.ystress}/10, der sitzt oft im Nacken.`:'Nach langer Bildschirmarbeit sitzt die Spannung im Nacken.';
   return {id:'st-'+s.key.replace(':','-'),h:s.h,at:'~'+(s.slot==='mi'?'12:30':s.h+' Uhr'),area:s.zone,title:`${s.t} · ${s.d}`,why:`${s.s}. ${why}`.replace('..','.'),done:!!(tcDay().stretch||{})[s.key],tc:'stretch',v:s.key};
 }
@@ -1842,7 +1870,8 @@ function coDay(st){
     coStretchStep(ab,st),
     Object.assign({},sl,{h:21.5,at:sl.title.replace('Heute Licht aus um ','')+' Uhr',title:sl.title.replace('Heute ','')})];
   if(!office&&!evening.some(s=>s.id==='kp')) {}   // am Wochenende kein Feierabend-Übergang
-  return {morning,day,evening,office,items};
+  // kleiner Januar: das Süßes-Ziel ruht und steht nicht im Tagesablauf
+  return {morning,day,evening:g27SmallNow()?evening.filter(s=>s.a!=='sweet'):evening,office,items};
 }
 function coStepHTML(it,now,compact){ return coItemHTML(Object.assign({},it,{compact:!!compact&&!now,area:`${it.at?`<span class="co-at">${esc(it.at)}</span>`:''}${now?'<span class="co-now">jetzt dran</span>':''}${icon(AREA_ICON[it.area]||'')}${esc(it.area)}`})); }
 function renderHeute(){
@@ -3560,12 +3589,12 @@ function icPop(v){
 }
 
 /* ================= ZIELE 2027: eigener Bereich, warm und rund (früher eigenes Ziele-Dashboard) ================= */
-/* Daten: Doc ziele/main {word, leitsatz, amp:{bereich:{Montag:'g'|'y'|'r'}}, cur:{bereich:Zahl}, ratings:{YYYY-MM:{bereich:1–10}}, stepIdx, stepsDone:[Datum]}.
+/* Daten: Doc ziele/main {word, leitsatz, kassensturz:Datum, amp:{bereich:{Montag:'g'|'y'|'r'}}, cur:{bereich:Zahl}, ratings:{YYYY-MM:{bereich:1–10}}, stepIdx, stepsDone:[Datum]}.
    Training, Freunde, Kraftquelle und Schlaf kommen automatisch aus Uhr und Cockpit (g27Week), Gewicht aus tcWeights. Antippen eines Wochenkästchens überschreibt. */
 const ZL_AREAS=[
   {id:'kraft',ic:'sun',core:1,name:'Kraftquelle',c:'#EC6A9C',type:'weeks',auto:1,target:40,unit:'Wochen mit Kraftquelle',text:'Einmal pro Woche tue ich etwas mit Menschen, nach dem ich mehr Energie habe als vorher.',q:['Spieleabend bei uns bis 31.01.','Spieleabend bis 31.01., dann 1 fester Abend pro Monat','1 fester Abend pro Monat','1 fester Abend pro Monat','1 fester Abend pro Monat']},
   {id:'gewicht',ic:'scale',core:1,name:'Gewicht',c:'#FF7F45',type:'weight',text:'Am 31.12.2027 wiege ich 105 kg.',unit:'kg'},
-  {id:'training',ic:'kb',core:1,name:'Morgentraining',c:'#4F7DF3',type:'weeks',auto:1,target:40,unit:'Wochen mit 5 Trainings',text:'Ich trainiere an fünf Morgen pro Woche.',q:['3 pro Woche (Vorlauf)','5 pro Woche','5 pro Woche','5 pro Woche','5 pro Woche']},
+  {id:'training',ic:'kb',core:1,name:'Training',c:'#4F7DF3',type:'weeks',auto:1,target:40,unit:'Wochen im Wochenziel',text:'Ich trainiere fünfmal pro Woche, am liebsten morgens.',q:['3 pro Woche (Vorlauf)','Bis 31.01. 2 pro Woche','5 pro Woche','5 pro Woche','5 pro Woche']},
   {id:'freunde',ic:'friends',core:1,name:'Freunde',c:'#F2A81D',type:'weeks',auto:1,target:46,unit:'Wochen mit Treffen',text:'Ich treffe jede Woche mindestens einen Freund.',q:['1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche','1 Treffen pro Woche']},
   {id:'schlaf',ic:'moon',name:'Schlaf',c:'#7E6CE6',type:'weeks',auto:1,target:40,unit:'Wochen im Ziel',text:'In 4 von 5 Nächten vor Arbeitstagen bin ich bis 22:30 Uhr eingeschlafen.',rule:'Ab 21 Uhr kein Instagram.',q:['Start im Januar','3 von 5 bis 22:45','3 von 5 bis 22:45','4 von 5 bis 22:30','4 von 5 bis 22:30']},
   {id:'familie',ic:'bowl',name:'Familie',c:'#22A87A',type:'weeks',target:40,unit:'Wochen im Ziel',text:'An 4 von 5 gemeinsamen Abendessen ist die Stimmung entspannt.',q:['Start im Januar','Ankommens-Ritual steht','3 von 5 entspannt','3 von 5 entspannt','4 von 5 entspannt']},
@@ -3574,6 +3603,8 @@ const ZL_AREAS=[
   {id:'geld',ic:'coin',name:'Finanzen',c:'#6FA82C',type:'count',target:12,start:0,unit:'Monate im Plus',text:'Jeder Monat endet im Plus, alle Töpfe werden monatlich bespart.',q:['Kassensturz mit Janina bis 31.01.','Budget mit Töpfen bis 31.03.','Jeder Monat im Plus','Jeder Monat im Plus','Jeder Monat im Plus']}];
 const ZL_WHEEL=[['kraft','Kraft'],['training','Körper'],['freunde','Freunde'],['schlaf','Schlaf'],['familie','Familie'],['partner','Partner'],['arbeit','Arbeit'],['geld','Finanzen']];
 const ZL_STEPS=['Mit Janina einen Termin für den Spieleabend im Januar aussuchen','Einem Freund schreiben, Tag und Uhrzeit ausmachen','Kettlebell und Sportsachen für morgen bereitlegen','Nächsten Paartag in den Kalender eintragen','Kontoauszug öffnen, Monatssaldo notieren','5 Minuten nur mit David, ohne Handy','Eine Sache von der Haushaltsliste anfangen','Janina fragen, was ihr beim Heimkommen hilft','Handy heute Abend um 21 Uhr in die Küche legen'];
+const ZL_STEPS_SMALL=['Einem Freund schreiben, Tag und Uhrzeit ausmachen','Sportsachen für die nächste Einheit bereitlegen','Janina nach einem Abend für den Kassensturz fragen','Mit Janina einen Termin für den Spieleabend im Januar aussuchen'];   // kleiner Januar: nur Schritte zu den drei Dingen
+const zlStep=()=>{ const S=g27SmallNow()?ZL_STEPS_SMALL:ZL_STEPS; return S[(store.ziele.stepIdx||0)%S.length]; };
 const ZL_Y0='2027-01-04';   // erster Montag 2027
 const zlArea=id=>ZL_AREAS.find(a=>a.id===id);
 const zlDefault=()=>({v:1,word:'Machen',leitsatz:'Ich bin jemand, der viel getragen hat und nichts mehr beweisen muss. Ich mache, was mir wichtig ist, und lasse mir dabei auch selbst etwas geben.',amp:{},cur:{partner:0,arbeit:3,geld:0},ratings:{},stepIdx:0,stepsDone:[]});
@@ -3590,20 +3621,21 @@ function zlInitDb(){ db.doc('ziele/main').onSnapshot(s=>{ if(zlDirty) return; if
 /* ---------- Wochen und Stand ---------- */
 const zlYearWeeks=()=>[...Array(52)].map((_,i)=>addDays(ZL_Y0,7*i));
 const zlQuarter=()=>{ const t=TD(); if(t<ZL_Y0) return 0; return Math.min(4,Math.floor(tcBetween(ZL_Y0,t)/91)+1); };
+/* Rot und Gelb gibt es nur, wenn sicher ist, dass es nicht geklappt hat. Fehlende Einträge oder Uhrdaten bleiben grau. */
 function zlAuto(id,mon){
   if(mon>TD()) return 'fut';
-  const r=g27Week(mon), over=addDays(mon,6)<TD(); let n,goal;
-  if(id==='training'){ n=r.train.n; goal=r.train.goal; }
-  else if(id==='freunde'){ n=r.friend.n; goal=1; }
-  else if(id==='kraft'){ if(mon<G27.kraft&&!r.kraft.n) return ''; return r.kraft.n?'g':over?'r':'now'; }
-  else if(id==='schlaf'){ if(!r.bed.dots.some(v=>v==='on'||v==='no')) return over?'':'now'; n=r.bed.n; goal=mon<'2027-07-01'?3:4; }
-  else return mon>TD()?'fut':over?'':'now';
-  if(n>=goal) return 'g'; if(!over) return 'now'; return n>=goal-1?'y':'r';
+  const r=g27Week(mon), over=addDays(mon,6)<TD(), wait=over?'':'now';
+  if(id==='kraft'||id==='freunde') return r[id==='kraft'?'kraft':'friend'].n?'g':wait;
+  const k={training:'train',schlaf:'bed'}[id]; if(!k) return wait;
+  const {n,goal,dots}=r[k]; if(n>=goal) return 'g';
+  if(!over||(id==='schlaf'&&g27Small(mon))) return wait;   // im kleinen Januar ruht der Schlaf
+  const open=k==='bed'?dots.filter(v=>v==='').length:r.ds.filter(d=>!g27Train(d)&&!g27Known(d)).length;
+  return n+open>=goal?'':n>=goal-1?'y':'r';
 }
 const zlState=(id,mon)=>((store.ziele.amp||{})[id]||{})[mon]||zlAuto(id,mon);
 const zlGreen=(id,from=ZL_Y0)=>{ const out=[]; for(let w=tcMonday(from), c=tcMonday(TD()); w<=c; w=addDays(w,7)) out.push(w); return out.filter(w=>zlState(id,w)==='g').length; };
-function zlWeight(){ const ws=tcWeights().filter(p=>p.x>='2026-11-01'), last=ws[ws.length-1]; const cur=last?last.y:128;
-  return {cur,date:last&&last.x,lost:Math.max(0,128-cur),path:g27Path(TD()),pts:ws,p:Math.max(0,Math.min(1,(128-cur)/23))}; }
+function zlWeight(){ const ws=tcWeights().filter(p=>p.x>='2026-11-01'), last=ws[ws.length-1]; const a=G27.path[0][1], z=G27.path[G27.path.length-1][1], cur=last?last.y:a;
+  return {cur,date:last&&last.x,lost:Math.max(0,a-cur),path:g27Path(TD()),pts:ws,p:Math.max(0,Math.min(1,(a-cur)/(a-z)))}; }
 function zlProgress(a){
   if(a.type==='weight'){ const w=zlWeight(); return {p:w.p,big:nf(w.cur,1),sub:'kg',lab:w.date?`${nf(w.lost,1)} kg geschafft`:'Sonntag wiegen'}; }
   if(a.type==='weeks'){ const g=zlGreen(a.id); if(TD()<ZL_Y0){ const v=zlGreen(a.id,G27.start); return {p:0,big:g,sub:'/'+a.target,lab:`${a.unit} · zählt ab Januar${v?`, im Vorlauf schon ${v} grün`:''}`}; } return {p:g/a.target,big:g,sub:'/'+a.target,lab:a.unit}; }
@@ -3627,7 +3659,7 @@ function zlWeeksRow(a){
 }
 function zlWeightChart(w){
   const a='2026-11-15', b='2027-12-31', n=tcBetween(a,b), W=320, H=120, L=8, R=8, T=12, B=20;
-  const lo=103, hi=130, X=d=>L+tcBetween(a,d)/n*(W-L-R), Y=v=>T+(H-T-B)-(v-lo)/(hi-lo)*(H-T-B);
+  const lo=103, hi=127, X=d=>L+tcBetween(a,d)/n*(W-L-R), Y=v=>T+(H-T-B)-(v-lo)/(hi-lo)*(H-T-B);
   const path=G27.path.map(([d,v],i)=>(i?'L':'M')+X(d).toFixed(1)+','+Y(v).toFixed(1)).join('');
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" class="zl-chart" role="img" aria-label="Gewicht gegen den Plan bis 105 kg">`;
   s+=`<path d="${path}L${X(b)},${H-B}L${X(a)},${H-B}Z" fill="color-mix(in srgb,#FF7F45 12%,transparent)"/><path d="${path}" fill="none" stroke="#FF7F45" stroke-opacity=".55" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>`;
@@ -3669,15 +3701,15 @@ function renderZiele(){
   const trained=ds.filter(g27Train).length, friends=ds.filter(d=>(store.days[d]||{}).friend).length, w=zlWeight();
   const greenW=['kraft','training','freunde','schlaf','familie'].reduce((s,id)=>s+zlGreen(id,G27.start),0);
   const proud=`<section class="zl-card s12 zl-proud"><h2>Darauf kannst du stolz sein</h2><p class="zl-sub">Alles seit dem Start am 16. November.</p>
-    <div class="zl-stats">${[[trained,'Morgen-<br>trainings','#4F7DF3'],[friends,'Treffen mit<br>Freunden','#F2A81D'],[greenW,'grüne<br>Wochen','#22A87A'],[w.date?nf(w.lost,1):'–','kg<br>leichter','#FF7F45']].map(([v,l,c])=>`<div class="zl-stat" style="--a:${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div></section>`;
+    <div class="zl-stats">${[[trained,'Trainings<br>ab 10 min','#4F7DF3'],[friends,'Treffen mit<br>Freunden','#F2A81D'],[greenW,'grüne<br>Wochen','#22A87A'],[w.date?nf(w.lost,1):'–','kg<br>leichter','#FF7F45']].map(([v,l,c])=>`<div class="zl-stat" style="--a:${c}"><b>${v}</b><span>${l}</span></div>`).join('')}</div></section>`;
   // Kernziele
   const core=ZL_AREAS.filter(a=>a.core).map(a=>{ const P=zlProgress(a);
     let extra='';
     if(a.type==='weight') extra=`<div class="zl-wline"><span>Plan heute <b>${nf(w.path,1)} kg</b></span><span>${w.date?`gewogen ${dshort(w.date)}`:'noch kein Gewicht eingetragen'}</span></div>${zlWeightChart(w)}`;
     else { const r=g27Week(tcMonday(t)), k={training:'train',freunde:'friend',kraft:'kraft'}[a.id];
-      extra=`<div class="zl-thisw"><span>Diese Woche</span><div class="zl-dots">${r[k].dots.map((v,i)=>`<i class="${v}" title="${WD[dt(r.ds[i]).getDay()]}">${WD[dt(r.ds[i]).getDay()][0]}</i>`).join('')}</div><b>${r[k].n}/${r[k].goal}</b></div>${zlWeeksRow(a)}${a.id==='kraft'?`<div class="zl-hint">${g27KraftGap()?'<b>Zwei Wochen ohne Kraftquelle. Im Sonntagsreview planen wir zuerst die nächste.</b>':'Ein Treffen mit einem Freund darf hier mitzählen.'}</div>`:''}`; }
+      extra=`<div class="zl-thisw"><span>Diese Woche</span><div class="zl-dots">${r[k].dots.map((v,i)=>`<i class="${v}" title="${WD[dt(r.ds[i]).getDay()]}">${WD[dt(r.ds[i]).getDay()][0]}</i>`).join('')}</div><b>${r[k].n}/${r[k].goal}</b></div>${zlWeeksRow(a)}${a.id==='kraft'?`<div class="zl-hint">${g27KraftGap()?'<b>Zwei Wochen nichts eingetragen. Nichts nachholen, nur den nächsten Termin ausmachen.</b>':'Ein Treffen mit einem Freund darf hier mitzählen.'}</div>`:''}`; }
     return `<section class="zl-card zl-core" style="--a:${a.c}"><div class="zl-ch">${zlBlobIc(a.ic,a.c)}<div><div class="zl-tag">${esc(a.name)}</div><h3>${esc(a.text)}</h3></div></div>
-      <div class="zl-cb">${zlRing(P.p,a.c,128,`<b>${P.big}</b><small>${P.sub}</small>`)}<div class="zl-cm"><div class="zl-lab">${esc(P.lab)}</div>${a.q?`<div class="zl-qz"><span>${q?'Quartal '+q:'Jetzt'}</span>${esc(a.q[q])}</div>`:''}</div></div>${extra}</section>`; }).join('');
+      <div class="zl-cb">${zlRing(P.p,a.c,128,`<b>${P.big}</b><small>${P.sub}</small>`)}<div class="zl-cm"><div class="zl-lab">${esc(P.lab)}</div>${a.q?`<div class="zl-qz"><span>${q?'Quartal '+q:'Jetzt'}</span>${esc(a.id==='training'&&g27SmallNow()?'Bis 31.01. 2 pro Woche':a.q[q])}</div>`:''}</div></div>${extra}</section>`; }).join('');
   // Lebensbereiche
   const areas=ZL_AREAS.filter(a=>!a.core).map(a=>{ const P=zlProgress(a), cnt=a.type!=='weeks';
     return `<section class="zl-card zl-area" style="--a:${a.c}">${zlBlobIc(a.ic,a.c)}<div class="zl-ah">${zlRing(P.p,a.c,76,`<b>${P.big}</b><small>${P.sub}</small>`)}<div><div class="zl-tag">${esc(a.name)}</div><h3>${esc(a.text)}</h3></div></div>
@@ -3685,7 +3717,7 @@ function renderZiele(){
       ${cnt?`<div class="zl-cnt"><button type="button" data-zl="cur" data-a="${a.id}" data-v="-1" aria-label="${esc(a.unit)} weniger">−</button><span><b>${P.big}</b> ${esc(a.unit)}</span><button type="button" data-zl="cur" data-a="${a.id}" data-v="1" aria-label="${esc(a.unit)} mehr">+</button></div>`
         :`${zlWeeksRow(a)}<div class="zl-hint">${a.auto?'Kommt von der Uhr. ':''}Woche antippen: grün, gelb, rot.</div>`}</section>`; }).join('');
   // 5-Minuten-Schritt
-  const st=ZL_STEPS[(Z.stepIdx||0)%ZL_STEPS.length], doneToday=(Z.stepsDone||[]).includes(t), run=!!zlTimer.end;
+  const st=zlStep(), doneToday=(Z.stepsDone||[]).includes(t), run=!!zlTimer.end;
   const step=`<section class="zl-card zl-step s12"><div class="zl-ch">${zlBlobIc('spark','#F5B82E')}<div><div class="zl-tag">Dein 5-Minuten-Schritt</div><h3>${esc(st)}</h3></div></div>
     ${doneToday?`<p class="zl-yay">Heute geschafft. Machen statt zerdenken. ${(Z.stepsDone||[]).length>1?`Schon ${(Z.stepsDone||[]).length} Schritte insgesamt.`:''}</p>`:''}
     <div class="zl-btns">${run?`<span class="zl-time" id="zlTime">${mmss((zlTimer.end-Date.now())/1000)}</span><button type="button" class="zl-btn ghost" data-zl="timer">Stopp</button>`:`<button type="button" class="zl-btn" data-zl="timer">5 Minuten starten</button>`}
@@ -3696,18 +3728,29 @@ function renderZiele(){
     <div class="zl-wgrid"><div>${wh.svg}</div><div class="zl-rates">${ZL_WHEEL.map(([id,lab])=>{ const a=zlArea(id), v=wh.r[id]; return `<label style="--a:${a.c}"><span>${esc(lab)}</span><input type="range" min="1" max="10" step="1" value="${v||5}" data-zlr="${id}" class="${v?'set':''}" aria-label="${esc(lab)} von 1 bis 10"><b id="zlr-${id}">${v||'–'}</b></label>`; }).join('')}</div></div></section>`;
   const save=dbState==='an'?(zlDirty?'wird gespeichert …':''):dbState==='lade'?'':'nur in diesem Browser gespeichert';
   const anim=!zlUi.seen; if(anim) setTimeout(()=>{ zlUi.seen=true; },1400);
-  return `<div class="grid zl ${anim?'anim':''}">${hero}${proud}
-    <div class="s12 zl-sec"><h2>Deine vier Kernziele</h2></div><div class="s12 zl-areas zl-cores">${core}</div>
-    <div class="s12 zl-sec"><h2>Deine Lebensbereiche</h2><p>Je ein Ziel für 2027. Ein Quartal ist grün ab 9 von 13 grünen Wochen.</p></div><div class="s12 zl-areas">${areas}</div>
-    ${step}${wheel}<p class="s12 zl-foot">${save}</p></div>`;
+  // Kleiner Januar: drei Dinge vorn, die Jahresziele ruhen eingeklappt
+  const small=g27SmallNow(), chk=G27.small.check, wk=g27Week(tcMonday(t)), ks=Z.kassensturz;
+  const dots=k=>`<div class="zl-dots">${wk[k].dots.map((v,i)=>`<i class="${v}">${WD[dt(wk.ds[i]).getDay()][0]}</i>`).join('')}</div>`;
+  const three=small?`<section class="zl-card s12 zl-three" id="zlThree"><h2>Der kleine Januar</h2><p class="zl-sub">${t<chk?'Bis 31.01. zählen nur diese drei Dinge.':'Zeit für den Prüftermin: Im Sonntagsreview entscheiden wir, ob genau eine Sache dazukommt.'}</p>
+    ${[['friends','#F2A81D','Ein Mensch, der dir guttut',wk.mensch.who.length?esc(wk.mensch.who.join(', ')):'Ein fester Termin pro Woche. Freund, Familie oder Spieleabend.',dots('mensch'),wk.mensch],
+       ['kb','#4F7DF3','Zweimal Bewegung','Ab 10 Minuten, egal wann. Wandern zählt.',dots('train'),wk.train],
+       ['coin','#6FA82C','Kassensturz mit Janina',ks?`Erledigt am ${dshort(ks)}.`:'Ein Abend im Januar.',`<button type="button" class="zl-btn ${ks?'ghost':''}" data-zl="kasse">${ks?'Zurücknehmen':'Erledigt'}</button>`,{n:ks?1:0,goal:1,ok:!!ks}]]
+      .map(([ic,c,h,sub,x,o])=>`<div class="zl-t3" style="--a:${c}">${zlBlobIc(ic,c)}<div><h3>${h}</h3><p>${sub}</p>${x}</div><b class="${o.ok?'ok':''}">${o.n}/${o.goal}</b></div>`).join('')}
+    <p class="zl-hint">Woche verpasst oder krank? Nichts nachholen, einfach mit dem nächsten Termin weiter.</p></section>`:'';
+  const year=`<div class="s12 zl-sec"><h2>Deine vier Kernziele</h2></div><div class="s12 zl-areas zl-cores">${core}</div>
+    <div class="s12 zl-sec"><h2>Deine Lebensbereiche</h2><p>Je ein Ziel für 2027. Ein Quartal ist grün ab 9 von 13 grünen Wochen. Grau heißt unbekannt.</p></div><div class="s12 zl-areas">${areas}</div>`;
+  return `<div class="grid zl ${anim?'anim':''}">${hero}${three}${small?step:''}${proud}
+    ${small?`<details class="s12 zl-rest" ${zlUi.rest?'open':''}><summary data-zl="rest">Jahresziele und Lebensbereiche <span>${t<chk?'ruhen bis 31.01.':'ruhen noch'}</span></summary><div class="grid">${year}${wheel}</div></details>`:`${year}${step}${wheel}`}<p class="s12 zl-foot">${save}</p></div>`;
 }
 function bindZiele(v){
   v.querySelectorAll('[data-zl]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.zl, a=b.dataset.a, val=b.dataset.v;
     if(k==='amp') zlPatch(Z=>{ Z.amp=Z.amp||{}; const m=Object.assign({},Z.amp[a]), cur=m[val]||null, order=[null,'g','y','r'];
       const nx=order[(order.indexOf(cur)+1)%order.length]; if(nx) m[val]=nx; else delete m[val]; Z.amp[a]=m; });
     else if(k==='cur') zlPatch(Z=>{ const A=zlArea(a); Z.cur=Object.assign({},Z.cur); Z.cur[a]=Math.max(0,Math.min(A.type==='value'?99:A.target,(Z.cur[a]??A.start)+(+val))); });
-    else if(k==='stepnext'){ zlTimerStop(); zlPatch(Z=>{ Z.stepIdx=((Z.stepIdx||0)+1)%ZL_STEPS.length; }); }
-    else if(k==='stepdone'){ zlTimerStop(); zlPatch(Z=>{ const t=TD(); Z.stepsDone=(Z.stepsDone||[]).filter(d=>d!==t).concat(t); Z.stepIdx=((Z.stepIdx||0)+1)%ZL_STEPS.length; }); }
+    else if(k==='rest') zlUi.rest=!zlUi.rest;   // <details> klappt selbst auf, hier nur für das nächste Zeichnen merken
+    else if(k==='kasse') zlPatch(Z=>{ Z.kassensturz=Z.kassensturz?null:TD(); });
+    else if(k==='stepnext'){ zlTimerStop(); zlPatch(Z=>{ Z.stepIdx=((Z.stepIdx||0)+1)%(g27SmallNow()?ZL_STEPS_SMALL:ZL_STEPS).length; }); }
+    else if(k==='stepdone'){ zlTimerStop(); zlPatch(Z=>{ const t=TD(); Z.stepsDone=(Z.stepsDone||[]).filter(d=>d!==t).concat(t); Z.stepIdx=((Z.stepIdx||0)+1)%(g27SmallNow()?ZL_STEPS_SMALL:ZL_STEPS).length; }); }
     else if(k==='timer'){ if(zlTimer.end) zlTimerStop(); else { zlTimer.end=Date.now()+300000; zlTimer.iv=setInterval(()=>{ const el=document.getElementById('zlTime'), left=(zlTimer.end-Date.now())/1000;
       if(left<=0){ zlTimerStop(); try{ navigator.vibrate&&navigator.vibrate([200,80,200]); }catch(e){} render(); return; } if(el) el.textContent=mmss(left); },500); } render(); } }));
   v.querySelectorAll('[data-zlr]').forEach(i=>{ i.addEventListener('input',()=>{ const o=document.getElementById('zlr-'+i.dataset.zlr); if(o) o.textContent=i.value; });
@@ -3723,7 +3766,7 @@ function zlWidgetSum(){
     kraft:{n:r.kraft.n, goal:1, dots:dots(r.kraft.dots)}, greenKraft:zlGreen('kraft'), preKraft:zlGreen('kraft',G27.start),
     kg:w.date?Math.round(w.cur*10)/10:null, kgDate:w.date||null, kgLost:Math.round(w.lost*10)/10, kgPlan:Math.round(w.path*10)/10,
     greenTrain:zlGreen('training'), greenFriend:zlGreen('freunde'), preTrain:zlGreen('training',G27.start), preFriend:zlGreen('freunde',G27.start),
-    step:ZL_STEPS[(Z.stepIdx||0)%ZL_STEPS.length], stepDone:(Z.stepsDone||[]).includes(t)};
+    step:zlStep(), stepDone:(Z.stepsDone||[]).includes(t)};
 }
 function zlWidgetSync(){
   if(!db||!DATA) return; let x; try{ x=zlWidgetSum(); }catch(e){ return; }
